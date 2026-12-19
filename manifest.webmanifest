@@ -1,0 +1,24 @@
+{
+  "name": "Graille",
+  "short_name": "Graille",
+  "description": "Le Letterboxd du fast food : note tes restos, chaque note devient une sauce.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f3ea",
+  "theme_color": "#f7f3ea",
+  "categories": ["food", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Noter un repas", "url": "./?a=noter", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "La carte", "url": "./?a=carte", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Mode soirée", "url": "./?a=soiree", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Graille</title>
+<meta name="theme-color" content="#f7f3ea">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Graille">
+<meta name="description" content="Le Letterboxd du fast food : note tes restos, chaque note devient une sauce.">
+<script>try{var t=localStorage.getItem('graille_theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='6' width='5' height='20' rx='1' fill='%23efe4c9'/%3E%3Crect x='8' y='6' width='5' height='20' rx='1' fill='%23f2b705'/%3E%3Crect x='14' y='6' width='5' height='20' rx='1' fill='%23f28a2e'/%3E%3Crect x='20' y='6' width='5' height='20' rx='1' fill='%23e2502c'/%3E%3Crect x='26' y='6' width='5' height='20' rx='1' fill='%23a3141b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="#accueil"><i aria-hidden="true"><span style="--i:0;background:#efe4c9"></span><span style="--i:1;background:#f2b705"></span><span style="--i:2;background:#f28a2e"></span><span style="--i:3;background:#e2502c"></span><span style="--i:4;background:#a3141b"></span></i>graille</a>
+    <nav aria-label="Navigation"><span class="pill" id="pill"></span>
+      <a href="#accueil">Accueil</a><a href="#explorer">Explorer</a><a href="#journal">Journal</a><a href="#listes">Listes</a><a href="#profil">Profil</a>
+    </nav>
+    <button class="ib kb" type="button" data-pal aria-label="Recherche rapide" title="Recherche rapide"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><kbd id="kbk">Ctrl K</kbd></button>
+    <button class="ib" type="button" id="thm" aria-label="Passer en mode harissa"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="drop" d="M12 2.8c3.6 4.7 6.2 8.1 6.2 11.2a6.2 6.2 0 0 1-12.4 0c0-3.1 2.6-6.5 6.2-11.2z"/></svg></button>
+    <button class="cta" data-log>Noter<span class="xs"> un repas</span></button>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Navigation mobile">
+  <a href="#accueil" style="--s:#efe4c9;--si:#151311"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4.5l8.5 7"/><path d="M6 10v9.5h12V10"/></svg></i><span>Accueil</span></a>
+  <a href="#explorer" style="--s:#f28a2e;--si:#151311"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></i><span>Explorer</span></a>
+  <a href="#journal" style="--s:#f2b705;--si:#151311"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8.5h6M9 12h6M9 15.5h3"/></svg></i><span>Journal</span></a>
+  <a href="#listes" style="--s:#e2502c;--si:#fdf8f0"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="17.5" r="1.2"/></svg></i><span>Listes</span></a>
+  <a href="#profil" style="--s:#a3141b;--si:#fdf8f0"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.4-3.8 4.3-5.8 7.5-5.8s6.1 2 7.5 5.8"/></svg></i><span>Profil</span></a>
+</nav>
+<button class="fab" id="fab" type="button" data-log aria-label="Noter un repas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Noter</span></button>
+
+<div class="view" id="v-accueil">
+<div class="wrap"><div class="instb" id="instb" hidden><img src="icons/icon-192.png" alt="" width="44" height="44"><span><b>Installe Graille</b><span>Sur ton écran d’accueil, en plein écran, même sans réseau.</span></span><button class="cta" type="button" data-install>Installer</button><button class="close" type="button" data-instx aria-label="Ne plus proposer">×</button></div></div>
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1><span class="w" style="--i:0">Chaque</span> <span class="w" style="--i:1">graille</span> <span class="w" style="--i:2">a</span> <span class="w" style="--i:3">sa</span> <span class="w" style="--i:4">couleur.</span></h1>
+      <p class="lead">Note tes fast foods au demi point près. La note devient une sauce, de la mayo à la harissa, et chaque resto prend sa couleur.</p>
+      <form class="srch" id="hs" role="search"><input id="hq" type="search" placeholder="Un resto, un grec, une chaîne…" aria-label="Rechercher un resto" autocomplete="off"><button class="cta" type="submit">Chercher</button></form>
+      <div class="kp" id="kp"></div>
+      <button class="pot" id="potBtn" type="button" style="--s:#f28a2e"><svg class="potsvg" viewBox="0 0 120 120" aria-hidden="true"><g class="cup"><path d="M20 46H100L91 98Q90 106 81 106H39Q30 106 29 98Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/><ellipse class="sfill" cx="60" cy="46" rx="40" ry="10" stroke="var(--ink)" stroke-width="3"/><g><rect x="42" y="72" width="7" height="12" rx="1" fill="#efe4c9"/><rect x="49" y="72" width="7" height="12" rx="1" fill="#f2b705"/><rect x="56" y="72" width="7" height="12" rx="1" fill="#f28a2e"/><rect x="63" y="72" width="7" height="12" rx="1" fill="#e2502c"/><rect x="70" y="72" width="7" height="12" rx="1" fill="#a3141b"/></g></g><g class="lid"><ellipse cx="60" cy="43" rx="43" ry="10" fill="#d9d4ca" stroke="var(--ink)" stroke-width="3"/><path d="M101 42q9-1 13-9" stroke="var(--ink)" stroke-width="3" fill="none" stroke-linecap="round"/></g></svg><span><b>Pioche une sauce</b><span>Le pot choisit un niveau, tu découvres ses restos</span></span></button>
+    </div>
+    <div>
+      <div class="fan" id="fan"></div>
+      <p class="cap">Les dernières notes, de la mayo à la harissa. Enseignes réelles, avis d’exemple.</p>
+    </div>
+  </div>
+</section>
+
+<div class="tick" aria-label="Activité récente"><div class="tw"><div class="tk" id="tk"></div></div></div>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="sh"><div><h2>Ça graille fort en ce moment</h2><p>Les restos les plus loggés ces deux dernières semaines.</p></div><div class="arr"><button data-scroll="-1" aria-label="Précédent">←</button><button data-scroll="1" aria-label="Suivant">→</button></div></div>
+    <div class="row" id="pop" tabindex="0" aria-label="Restos tendance"></div>
+  </div>
+</section>
+
+<section class="sec sauce">
+  <div class="wrap">
+    <div>
+      <h2>Le sauce-o-mètre</h2>
+      <p>La note est une sauce. Plus c’est bon, plus ça pique. Le site lui même est à la sauce : mayo en mode clair, harissa en mode sombre. Clique sur une sauce pour voir les restos de ce niveau.</p>
+    </div>
+    <div class="spec" id="meter"></div>
+  </div>
+</section>
+
+<section class="sec slotm">
+  <div class="wrap">
+    <div>
+      <h2>La machine à graille</h2>
+      <p class="mute">Tu sais pas quoi manger ? Tire le levier. Clique sur un rouleau pour le bloquer : « Tacos » bloqué, la machine ne te sortira que des tacos.</p>
+      <div class="sres" id="sres" aria-live="polite"></div>
+    </div>
+    <div class="mach">
+      <div class="reels" id="reels"></div>
+      <button class="lever" id="lever" type="button" aria-label="Tirer le levier"><span class="stick"></span><span class="ball"></span></button>
+      <button class="cta pull" id="pull" type="button">Tirer</button>
+    </div>
+  </div>
+</section>
+
+<section class="sec play">
+  <div class="wrap">
+    <div class="sh"><div><h2>Jouer avec tes notes</h2><p>Quatre façons de voir ta graille autrement.</p></div></div>
+    <div class="tiles">
+      <button class="tile duelt" type="button" data-duel><span class="tv"><i></i><b>VS</b><i></i></span><span><b>Le duel</b><span>Deux restos, un seul gagnant. Ton classement perso se construit duel après duel.</span></span></button>
+      <button class="tile wrapt" type="button" data-wrap><span class="tv"><i style="--s:#efe4c9"></i><i style="--s:#f2b705"></i><i style="--s:#f28a2e"></i><i style="--s:#e2502c"></i><i style="--s:#a3141b"></i></span><span><b id="wrapTitle">Ta graille de l’année</b><span>Ton année en stories : repas, sauce préférée, resto fétiche, personnalité.</span></span></button>
+      <button class="tile partyt" type="button" data-soiree><span class="tv"><i></i><i></i><i></i></span><span><b>Mode soirée</b><span>Le téléphone tourne, chacun swipe, Graille trouve le resto qui met tout le monde d’accord.</span></span></button>
+      <button class="tile dext" type="button" data-dex><span class="tv"><i style="--s:#f28a2e"></i><i style="--s:#a3141b"></i><i></i></span><span><b>Le Graillédex</b><span>Une carte à collectionner par resto goûté. Une note harissa, c’est une légendaire.</span></span></button>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="sh"><div><h2>Dernières critiques</h2><p>Avis d’exemple. Les tiens s’ajoutent en haut.</p></div><button class="ghost" data-log>Écrire une critique</button></div>
+    <div class="feed" id="feed"></div>
+  </div>
+</section>
+
+<section class="sec" style="padding-top:0">
+  <div class="wrap">
+    <div class="sh"><h2>Listes populaires</h2><a class="lnk" href="#listes">Toutes les listes →</a></div>
+    <div class="lists" id="lt3"></div>
+  </div>
+</section>
+</div>
+
+<div class="view" id="v-explorer" hidden>
+  <section class="sec"><div class="wrap">
+    <div class="sh"><h2>Explorer</h2><div class="vtog" role="group" aria-label="Affichage"><button type="button" data-em="list" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Liste</button><button type="button" data-em="map" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Carte</button></div></div>
+    <div id="elist">
+    <div class="ecnt mute small" id="ecount"></div>
+    <div class="chips" id="chips"></div>
+    <div class="chips" id="schips"></div>
+    <div class="bar">
+      <label>Rechercher<input id="q" type="search" placeholder="Nom du resto" autocomplete="off"></label>
+      <label>Prix<select id="fp"><option value="">Tous</option><option>€</option><option>€€</option><option>€€€</option></select></label>
+      <label>Trier par<select id="fs"><option value="note">Mieux notés</option><option value="hot">Tendance</option><option value="pop">Plus d’avis</option><option value="nom">Nom A à Z</option></select></label>
+      <button class="ghost" data-spot>+ Ajouter un spot</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    </div>
+    <div class="emap" id="emap" hidden>
+      <div class="mapw">
+        <div class="map" id="map" aria-label="Carte des fast-foods"></div>
+        <form class="mapf" id="mapf" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="mapq" type="search" placeholder="Une ville, une adresse" autocomplete="off" enterkeyhint="search" aria-label="Chercher un lieu"><button type="button" class="mgeo" data-geo aria-label="Autour de moi" title="Autour de moi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle cx="12" cy="12" r="7.5"/></svg></button></form>
+        <div class="mapst" id="mapst" role="status"><span id="mapt">Chargement de la carte…</span><button type="button" id="mapz" data-mapz hidden>Chercher ici</button></div>
+        <div class="mapc" id="mapc" hidden></div>
+      </div>
+      <p class="small mute mapn">Les lieux viennent d’OpenStreetMap, une carte faite par ses contributeurs. Ajoute un fast-food à Graille pour le noter.</p>
+    </div>
+  </div></section>
+</div>
+
+<div class="view" id="v-journal" hidden>
+  <section class="sec"><div class="wrap">
+    <div class="sh"><h2>Mon journal</h2><button class="cta" data-log>Noter un repas</button></div>
+    <div class="stats" id="jst"></div>
+    <div class="hmh"><h4>Ton année en sauces</h4><span class="mute small" id="jhs"></span></div>
+    <div class="heat" id="jhm"></div>
+    <div class="hlg" id="jlg"></div>
+    <h4>Tes notes, sauce par sauce</h4>
+    <div id="jh"></div>
+    <div id="jl"></div>
+  </div></section>
+</div>
+
+<div class="view" id="v-listes" hidden>
+  <section class="sec"><div class="wrap">
+    <div class="sh"><div><h2>À graille</h2><p>Les restos que tu veux tester.</p></div></div>
+    <div class="grid" id="env"></div>
+    <div class="sh"><h3>Mes listes</h3><button class="ghost" data-newlist>+ Nouvelle liste</button></div>
+    <div class="lists" id="myl"></div>
+    <div class="sh"><h3>Listes de la communauté</h3></div>
+    <div class="lists" id="col"></div>
+  </div></section>
+</div>
+
+<div class="view" id="v-profil" hidden>
+  <section class="sec"><div class="wrap">
+    <div class="ph"><span id="pav"></span><label>Ton pseudo<input id="pseudo" maxlength="24" autocomplete="off"></label><span class="mute small" id="pring"></span></div>
+    <div class="stats" id="pst"></div>
+    <div class="two">
+      <div><h4>Ton top 4</h4><div class="t4" id="top4"></div></div>
+      <div><h4>Ta répartition</h4><div id="phist"></div></div>
+    </div>
+    <div class="dna" id="pdna"></div>
+    <div class="dex" id="pdex"></div>
+    <h4>Badges <span class="mute small" id="pbc"></span></h4>
+    <div class="bdg" id="pbdg"></div>
+    <h4>Tes dernières critiques</h4>
+    <div class="feed" id="pfeed"></div>
+    <div class="data">
+      <h4>Tes données</h4>
+      <p class="mute small">Tout est stocké dans ce navigateur. Exporte un fichier pour le garder ou le passer sur un autre appareil.</p>
+      <div class="act"><button class="ghost" data-export>Exporter (.json)</button><button class="ghost" data-import>Importer un fichier</button><button class="ghost inst" data-install hidden>Installer l’app</button><button class="x" data-reset>Remettre les données d’exemple</button><input type="file" id="imp" accept=".json,application/json" hidden></div>
+    </div>
+  </div></section>
+</div>
+
+<footer>
+  <div class="fdrip" id="fdrip" aria-hidden="true"></div>
+  <div class="wrap fgrid">
+    <div class="fbrand">
+      <a class="logo" href="#accueil"><i aria-hidden="true"><span style="--i:0;background:#efe4c9"></span><span style="--i:1;background:#f2b705"></span><span style="--i:2;background:#f28a2e"></span><span style="--i:3;background:#e2502c"></span><span style="--i:4;background:#a3141b"></span></i>graille</a>
+      <p>Le Letterboxd du fast food. Chaque note devient une sauce, de la mayo à la harissa.</p>
+      <button class="fday" type="button" id="fday"></button>
+    </div>
+    <div><h4>Naviguer</h4><ul class="fl"><li><a href="#accueil">Accueil</a></li><li><a href="#explorer">Explorer</a></li><li><a href="#journal">Mon journal</a></li><li><a href="#listes">Listes</a></li><li><a href="#profil">Profil</a></li></ul></div>
+    <div><h4>Jouer</h4><ul class="fl"><li><button type="button" data-roll>La machine à graille</button></li><li><button type="button" data-duel>Le duel</button></li><li><button type="button" data-wrap id="fwrap">Ta graille de l’année</button></li><li><button type="button" data-potf>Pioche une sauce</button></li><li><button type="button" data-soiree>Mode soirée</button></li><li><button type="button" data-dex>Le Graillédex</button></li></ul></div>
+    <div class="fset"><h4>Réglages</h4><ul class="fl"><li><button type="button" data-thm>Passer en mode harissa</button></li><li><button type="button" data-export>Exporter mes données</button></li><li><button type="button" data-import>Importer des données</button></li><li class="inst" hidden><button type="button" data-install>Installer l’app</button></li><li class="kbonly"><button type="button" data-pal>Raccourcis <kbd>Ctrl K</kbd> <kbd>N</kbd> <kbd>/</kbd></button></li></ul></div>
+  </div>
+  <div class="wrap fbot"><p>Prototype. Enseignes réelles, avis de la communauté d’exemple. Tes notes, listes et favoris restent dans ton navigateur.</p><button class="ftop" type="button" data-gotop>Haut de page ↑</button></div>
+  <div class="wrap"><div class="bigw" id="bigw" aria-hidden="true">graille</div></div>
+</footer>
+
+<dialog id="dR" aria-labelledby="rT"><div class="dh"><h3 id="rT">Resto</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db" id="rB"></div></dialog>
+
+<dialog id="dG" aria-labelledby="lgT"><div class="dh"><h3 id="lgT">Noter un repas</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db">
+  <form id="fLog">
+    <label>Resto<select id="lr" required></select></label>
+    <div>
+      <div class="lbl">Ta note</div>
+      <div class="rate">
+        <div class="stars" id="ls" role="slider" tabindex="0" aria-label="Note sur 5" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0">★★★★★<span class="on" id="lsOn">★★★★★</span></div>
+        <span id="lsTxt"></span>
+        <label class="like"><input type="checkbox" id="ll"> Coup de cœur</label>
+      </div>
+    </div>
+    <div><div class="lbl">Critère par critère <span class="mute small">(optionnel, chaque case est une sauce)</span></div><div class="crs" id="lcr"></div></div>
+    <fieldset class="seg"><legend>Comment</legend>
+      <label><input type="radio" name="mode" value="Sur place"><span>Sur place</span></label>
+      <label><input type="radio" name="mode" value="À emporter"><span>À emporter</span></label>
+      <label><input type="radio" name="mode" value="Livraison"><span>Livraison</span></label>
+    </fieldset>
+    <div class="f2">
+      <label>Ce que t’as pris<input id="lc" placeholder="Grec frites, sauce samouraï" autocomplete="off"></label>
+      <label>Prix payé (€)<input id="lp" type="number" min="0" step="0.01" inputmode="decimal" placeholder="11,50"></label>
+      <label>Date<input id="ld" type="date" required></label>
+    </div>
+    <div><div class="lbl">Tags</div><div class="chips" id="ltg"></div></div>
+    <label>Ta critique<textarea id="lt" rows="4" placeholder="Les frites, le pain, l’attente, le rapport qualité prix…"></textarea></label>
+    <div class="mbx" id="lmb"><div class="lbl">Photos, GIF, vidéo <span class="mute small">(optionnel, gardés dans ton navigateur)</span></div>
+      <div class="mpr" id="lphp"></div>
+      <div class="mtl">
+        <button type="button" class="mtb" data-addmedia><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 16-4.5-4.5-8.5 8"/></svg>Photo ou vidéo</button>
+        <button type="button" class="mtb" data-gif><span class="gfx" aria-hidden="true">GIF</span>GIF</button>
+        <span class="small mute mct" id="lmc" aria-live="polite"></span>
+      </div>
+      <input type="file" id="lph" accept="image/*,video/*" multiple hidden>
+    </div>
+    <div class="act"><button class="cta" id="lgo" type="submit">Enregistrer</button><button type="button" class="x" data-clrdraft>Vider le formulaire</button><span class="mute small dr" id="ldr" aria-live="polite"></span></div>
+  </form>
+</div></dialog>
+
+<dialog id="dF" class="sm gp" aria-labelledby="gpT"><div class="dh"><h3 id="gpT">Choisis un GIF</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db">
+  <div class="gsr" id="gsr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="gq" type="search" placeholder="Chercher sur GIPHY" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Chercher un GIF"></div>
+  <div class="gpc" id="gpc"></div>
+  <div class="gpg" id="gpg" aria-live="polite"></div>
+  <div class="gpf"><button type="button" class="ghost" data-gifile>Importer un GIF de ton appareil</button><span class="pw" id="gpw">Powered by GIPHY</span></div>
+  <input type="file" id="lgf" accept="image/gif" hidden>
+</div></dialog>
+
+<dialog id="dM" class="lb" aria-label="Photos et vidéos du repas">
+  <div class="mvS" id="mvS"></div>
+  <div class="mvb"><span id="mvT"></span><span id="mvC"></span></div>
+  <button class="mvx" data-close aria-label="Fermer" autofocus>×</button>
+  <button class="mvn mvp" data-vgo="-1" aria-label="Précédent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button class="mvn mvq" data-vgo="1" aria-label="Suivant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+</dialog>
+
+<dialog id="dS" class="sm" aria-labelledby="sT"><div class="dh"><h3 id="sT">Ajouter un spot</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db">
+  <form id="fSpot">
+    <label>Nom du resto<input id="an" required placeholder="Le snack en bas de chez toi" autocomplete="off"></label>
+    <label>Type<select id="at"></select></label>
+    <label>Prix<select id="ap"><option>€</option><option>€€</option><option>€€€</option></select></label>
+    <label>Ville<input id="av" placeholder="Ville" autocomplete="off"></label>
+    <div class="act"><button class="cta" type="submit">Ajouter</button></div>
+  </form>
+</div></dialog>
+
+<dialog id="dN" class="sm" aria-labelledby="nT"><div class="dh"><h3 id="nT">Nouvelle liste</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db">
+  <form id="fNew">
+    <label>Nom de la liste<input id="nn" required placeholder="Mes 5 grecs préférés" autocomplete="off"></label>
+    <label>Description<textarea id="nd" rows="3" placeholder="Pourquoi ces restos, dans quel ordre…"></textarea></label>
+    <div class="act"><button class="cta" type="submit">Créer la liste</button></div>
+  </form>
+</div></dialog>
+
+<dialog id="dL" aria-labelledby="lT"><div class="dh"><h3 id="lT">Liste</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db" id="lB"></div></dialog>
+
+<div class="splash" id="splash" hidden aria-hidden="true">
+  <div class="curtain" id="curtain"><svg class="streaks" id="streaks"></svg><div class="ctx"><b id="ctT"></b><span id="ctS"></span></div></div>
+  <svg class="blob" id="blob" viewBox="0 0 200 200"><path id="blobP"/></svg>
+  <div class="dropz" id="dropz"></div>
+  <div class="potfx" id="potfx"><svg class="potsvg" viewBox="0 0 120 120" aria-hidden="true"><g class="cup"><path d="M20 46H100L91 98Q90 106 81 106H39Q30 106 29 98Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/><ellipse class="sfill" cx="60" cy="46" rx="40" ry="10" stroke="var(--ink)" stroke-width="3"/><g><rect x="42" y="72" width="7" height="12" rx="1" fill="#efe4c9"/><rect x="49" y="72" width="7" height="12" rx="1" fill="#f2b705"/><rect x="56" y="72" width="7" height="12" rx="1" fill="#f28a2e"/><rect x="63" y="72" width="7" height="12" rx="1" fill="#e2502c"/><rect x="70" y="72" width="7" height="12" rx="1" fill="#a3141b"/></g></g><g class="lid"><ellipse cx="60" cy="43" rx="43" ry="10" fill="#d9d4ca" stroke="var(--ink)" stroke-width="3"/><path d="M101 42q9-1 13-9" stroke="var(--ink)" stroke-width="3" fill="none" stroke-linecap="round"/></g></svg></div>
+</div>
+<dialog id="dK" class="pal" aria-label="Recherche rapide">
+  <div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="kq" type="text" placeholder="Un resto, une page, une action…" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="Rechercher" aria-controls="kr" role="combobox" aria-expanded="true"><kbd>Échap</kbd></div>
+  <div class="kr" id="kr" role="listbox" aria-label="Résultats"></div>
+  <div class="kf"><span><kbd>↑</kbd> <kbd>↓</kbd> naviguer</span><span><kbd>Entrée</kbd> ouvrir</span><span><kbd>N</kbd> noter un repas</span><span><kbd>/</kbd> chercher</span></div>
+</dialog>
+
+<dialog id="dD" aria-labelledby="dT"><div class="dh"><h3 id="dT">Le duel</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db">
+  <p class="mute small dq" id="dQ">Lequel tu prends ce soir ?</p>
+  <div class="arena" id="arena"></div>
+  <div class="dact"><button class="x" data-dskip>Je connais pas, suivant</button><span class="mute small"><kbd>←</kbd> <kbd>→</kbd> pour choisir</span></div>
+  <div class="rh"><h4>Ton classement</h4><button class="x" data-dreset>Remettre à zéro</button></div>
+  <ol class="rank" id="rank"></ol>
+</div></dialog>
+
+<dialog id="dP" class="sm sp" aria-labelledby="spT"><div class="dh"><h3 id="spT">Partager en image</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db">
+  <div class="spv" id="spv"><img id="spI" alt="Aperçu de l’image à partager"></div>
+  <div class="act"><button class="cta" type="button" id="spgo" data-spgo hidden>Partager</button><button class="ghost" type="button" data-spdl>Enregistrer l’image</button></div>
+  <p class="small mute">Format story, prêt pour Snap, Insta ou WhatsApp.</p>
+</div></dialog>
+
+<dialog id="dV" class="pv" aria-labelledby="pvT"><div class="dh"><h3 id="pvT">Mode soirée</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db" id="pvB"></div></dialog>
+
+<dialog id="dI" class="sm" aria-labelledby="iT"><div class="dh"><h3 id="iT">Installer Graille</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db">
+  <ol class="isteps"><li>Touche le bouton <b>Partager</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg> en bas de Safari.</li><li>Choisis <b>Sur l’écran d’accueil</b>.</li><li>Touche <b>Ajouter</b>. Graille s’ouvre ensuite en plein écran, comme une app.</li></ol>
+</div></dialog>
+
+<dialog id="dW" class="wr" aria-label="Ton année en graille">
+  <div class="wbar" id="wbar"></div>
+  <div class="wst" id="wst"></div>
+  <button class="wx" data-close aria-label="Fermer">×</button>
+  <button class="wnav wprev" data-wgo="-1" aria-label="Précédent"></button><button class="wnav wnext" data-wgo="1" aria-label="Suivant"></button>
+</dialog>
+
+<div class="rslot" id="rslot" hidden aria-hidden="true"><div class="rcpt" id="rcpt"><div class="rp" id="rp"></div></div></div>
+<div class="toast" id="toast" hidden popover="manual" role="status"><span id="toastT"></span><button id="toastU">Annuler</button></div>
+<div class="bpop" id="bpop" hidden popover="manual" role="status"><span class="md" id="bpM"></span><span><small>Badge débloqué</small><b id="bpT"></b><span class="small mute" id="bpD"></span></span></div>
+
+<script src="js/app.js" defer></script>
+</body>
+</html>
