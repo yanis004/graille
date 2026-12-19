@@ -52,7 +52,7 @@ graille-vscode/
 | `addFiles()`, `mediaGrid()` | Jusqu’à 4 photos, 1 GIF et 1 vidéo par avis, rangés dans IndexedDB (le `localStorage` ne garde que des références). Bouton, glisser-déposer ou Ctrl V. Grille façon Twitter, visionneuse plein écran |
 | `openGif()`, `GIPHY_KEY` | Sélecteur de GIF façon Discord. Recherche, catégories et tendances via GIPHY. La clé (`GIPHY_KEY` dans `js/app.js`) est une clé beta : 100 appels par heure pour tout le site, les recherches déjà faites sont gardées en mémoire. On peut aussi importer un GIF depuis l’appareil |
 | `snap()`, `loadDraft()` | Brouillon automatique du formulaire de note et des filtres (clé `graille_draft`) |
-| `rollMachine()`, `REELS` | La machine à graille : 3 rouleaux (type, budget, sauce), clic sur un rouleau pour le bloquer |
+| `rollMachine()`, `REELS`, `fillMach()` | La machine à graille : vitrine en verre, 3 rouleaux (type, budget, sauce), clic sur un rouleau pour le bloquer. La bille se tire au doigt ou à la souris, les ampoules courent pendant le tirage, la sauce du résultat remplit la machine. Quand la harissa approche, le dernier rouleau fait durer le suspense |
 | `openDuel()`, `pickDuel()` | Le duel : deux restos face à face, classement perso calculé façon Elo (`S.duel`) |
 | `openWrap()`, `wrapSlides()` | Le récap de l'année en stories (profil d'exemple tant que tu as moins de 3 repas) |
 | `persona()`, `renderDNA()` | Ta personnalité graille et le radar « Ton ADN graille » du profil |
@@ -80,7 +80,7 @@ Geist (texte et titres), Unbounded (logo et grands chiffres), Geist Mono (ticket
 * Les notes que tu as faites dans l'aperçu Claude ne sont pas transférées : le `localStorage` est propre à chaque adresse. Le site repart des données d'exemple.
 * Pour remettre les données d'exemple à zéro : console du navigateur, `localStorage.removeItem('graille_v2')`, puis recharge.
 * Si l'appareil est réglé sur « réduire les animations », les animations sont coupées. Avec « réduire la transparence », l'effet verre devient opaque.
-* Après une modification du site déjà installé en appli, change le numéro de `V` en haut de `sw.js` (`graille-v2` → `graille-v3`) pour que les anciens fichiers en cache soient remplacés.
+* Après une modification du site déjà installé en appli, change le numéro de `V` en haut de `sw.js` (`graille-v3` → `graille-v4`) pour que les anciens fichiers en cache soient remplacés.
 * Les serveurs Overpass sont gratuits et parfois saturés : si la carte dit « OpenStreetMap ne répond pas », le bouton Réessayer relance la recherche.
 * Données de la carte © les contributeurs OpenStreetMap. Pour un site très fréquenté, il faudra un fournisseur de tuiles dédié (MapTiler, Stadia...) au lieu des tuiles d'OpenStreetMap.
 

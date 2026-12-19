@@ -1545,13 +1545,19 @@ const SM = { lock: [false, false, false], pos: REELS.map(R => R.items.length), s
 const reelY = p => -(p - 1) * RH; /* la case p au centre d'une fenêtre de 3 cases */
 const placeReel = (i, p) => { $('strip' + i).style.transform = `translateY(${reelY(p)}px)`; };
 function buildReels() {
-  $('reels').innerHTML = REELS.map((R, i) => `<button type="button" class="reel" data-reel="${i}" aria-pressed="false" aria-label="Rouleau ${R.t}, clique pour le bloquer"><span class="rt">${R.t}</span><span class="win"><span class="strip" id="strip${i}">${Array.from({ length: CYC }, () => R.items.map(v => `<span class="it">${R.html(v)}</span>`).join('')).join('')}</span></span><span class="lkd">Bloqué</span></button>`).join('');
+  $('reels').innerHTML = REELS.map((R, i) => `<button type="button" class="reel" data-reel="${i}" aria-pressed="false" aria-label="Rouleau ${R.t}, clique pour le bloquer"><span class="rt">${R.t}</span><span class="rwin"><span class="strip" id="strip${i}">${Array.from({ length: CYC }, () => R.items.map(v => `<span class="it">${R.html(v)}</span>`).join('')).join('')}</span></span><span class="lkd">Bloqué</span></button>`).join('');
   REELS.forEach((_, i) => placeReel(i, SM.pos[i]));
+  $('bulbs').innerHTML = Array.from({ length: 19 }, (_, i) => `<i style="--i:${i};--c:${SAUCES[i % 5].c}"></i>`).join('');
+  $('mlq').insertAdjacentHTML('beforeend', Array.from({ length: 9 }, (_, i) => `<b style="--x:${6 + i * 11}%;--s:${4 + (i * 7) % 7}px;--d:${(i * .37) % 2.2}s"></b>`).join(''));
 }
+/* la sauce du dernier tirage remplit la machine : un fond de mayo, jusqu'à plein de harissa */
+const LVL = [.18, .3, .42, .56, .74];
+function fillMach(k) { const m = $('mach'); m.style.setProperty('--lq', SAUCES[k].c); m.style.setProperty('--lv', LVL[k]); }
 function drawSres() {
   const r = SM.last && resto(SM.last); if (!r) return;
-  const env = S.envies.includes(r.id);
-  $('sres').innerHTML = `${SM.jack ? '<div class="jp">Jackpot harissa</div>' : '<div class="sk">La machine a parlé</div>'}<div class="sout"><div class="pc">${sw(r)}</div><div class="act"><button class="cta" data-log="${esc(r.id)}">J’y vais, je note</button><button class="ghost" data-envie="${esc(r.id)}" aria-pressed="${env}">${env ? '✓ À graille' : '+ À graille'}</button></div></div>`;
+  const env = S.envies.includes(r.id), s = sauce(avg(r.id)), c = CATS[r.type] || { a: '#ccc', b: '#999' };
+  const combo = `<div class="scombo"><span><span class="cd" style="--a:${c.a};--b:${c.b}"></span>${esc(r.type)}</span><span>${esc(r.prix)}</span>${s ? `<span><i class="q" style="--s:${s.c}"></i>${s.n}</span>` : ''}</div>`;
+  $('sres').innerHTML = `${SM.jack ? '<div class="jp">Jackpot harissa</div>' : '<div class="sk">La machine a parlé</div>'}${combo}<div class="sout"><div class="pc">${sw(r)}</div><div class="act"><button class="cta" data-log="${esc(r.id)}">J’y vais, je note</button><button class="ghost" data-envie="${esc(r.id)}" aria-pressed="${env}">${env ? '✓ À graille' : '+ À graille'}</button></div></div>`;
 }
 function rollMachine() {
   if (SM.spinning) return;
@@ -1565,22 +1571,53 @@ function rollMachine() {
   }
   const r = pool[Math.floor(Math.random() * pool.length)], target = vals(r);
   SM.spinning = true;
-  $('lever').classList.remove('pulled'); void $('lever').offsetWidth; $('lever').classList.add('pulled');
+  const M = $('mach'), tease = target[2] === 4 && !SM.lock[2] && !RM.matches;
+  M.classList.remove('lit', 'jack', 'tease'); M.classList.add('spin');
+  if (!LV.drag) pullLever();
+  $('pull').textContent = 'Ça tourne…'; $('pull').setAttribute('aria-disabled', 'true');
   $('sres').innerHTML = '<p class="mute sspin">Ça tourne…</p>';
   const P = REELS.map((R, i) => {
     const n = R.items.length, idx = R.items.indexOf(target[i]), from = SM.pos[i], to = n * (CYC - 2) + idx, el = $('strip' + i);
     SM.pos[i] = n + idx; placeReel(i, SM.pos[i]);
     if (SM.lock[i] || RM.matches) return Promise.resolve();
-    return el.animate([{ transform: `translateY(${reelY(from)}px)` }, { transform: `translateY(${reelY(to) - 16}px)`, offset: .9 }, { transform: `translateY(${reelY(to)}px)` }], { duration: 1100 + i * 480, easing: 'cubic-bezier(.2,.65,.3,1)' }).finished.then(() => { const b = el.closest('.reel'); b.classList.remove('thud'); void b.offsetWidth; b.classList.add('thud'); buzz(14); });
+    const b = el.closest('.reel'), last = i === REELS.length - 1;
+    b.classList.add('go');
+    /* quand la harissa arrive, le dernier rouleau fait durer le plaisir */
+    if (last && tease) setTimeout(() => M.classList.add('tease'), 1100 + (i - 1) * 480);
+    return el.animate([{ transform: `translateY(${reelY(from)}px)` }, { transform: `translateY(${reelY(to) - 16}px)`, offset: .9 }, { transform: `translateY(${reelY(to)}px)` }], { duration: 1100 + i * 480 + (last && tease ? 1300 : 0), easing: 'cubic-bezier(.2,.65,.3,1)' }).finished.then(() => { b.classList.remove('go', 'thud'); void b.offsetWidth; b.classList.add('thud'); buzz(14); });
   });
   Promise.all(P).then(() => {
     SM.spinning = false; SM.last = r.id; SM.jack = target[2] === 4; drawSres();
+    M.classList.remove('spin', 'tease'); M.classList.add('lit'); M.classList.toggle('jack', SM.jack); fillMach(target[2]);
+    $('pull').textContent = 'Relancer'; $('pull').removeAttribute('aria-disabled');
     const [x, y] = centerOf($('reels'));
     if (SM.jack) burst(x, y, { colors: [SAUCES[4].c, SAUCES[3].c, ...SEEDS], shape: 'seed', n: 40, spread: 200 });
     else burst(x, y, { colors: [SAUCES[target[2]].c], n: 12, spread: 90 });
   });
 }
-$('lever').addEventListener('click', rollMachine);
+/* le levier : un clic le tire tout seul ; on peut aussi attraper la bille et la descendre */
+const LV = { drag: false, moved: false, y0: 0, p: 0 };
+function pullLever() {
+  const l = $('lever'); if (RM.matches) return;
+  l.classList.add('down'); l.style.setProperty('--p', 1);
+  setTimeout(() => { l.classList.remove('down'); l.style.setProperty('--p', 0); }, 220);
+}
+{
+  const l = $('lever'), travel = () => Math.max(60, l.clientHeight - 36);
+  l.addEventListener('pointerdown', e => { if (e.button) return; LV.drag = true; LV.moved = false; LV.y0 = e.clientY; LV.p = 0; l.setPointerCapture(e.pointerId); l.classList.add('drag'); });
+  l.addEventListener('pointermove', e => {
+    if (!LV.drag) return; const dy = e.clientY - LV.y0; if (Math.abs(dy) > 4) LV.moved = true;
+    LV.p = Math.max(0, Math.min(1, dy / travel())); l.style.setProperty('--p', LV.p.toFixed(3));
+  });
+  const end = () => {
+    if (!LV.drag) return; LV.drag = false; l.classList.remove('drag');
+    if (LV.moved && LV.p > .6) { buzz(10); rollMachine(); }
+    if (!l.classList.contains('down')) l.style.setProperty('--p', 0);
+  };
+  l.addEventListener('pointerup', end); l.addEventListener('pointercancel', end);
+  /* un vrai glisser ne déclenche pas en plus le clic qui suit */
+  l.addEventListener('click', () => { if (LV.moved) { LV.moved = false; return; } rollMachine(); });
+}
 /* emmène à la machine depuis n'importe où, et tire */
 function goMachine() {
   const sec = () => { document.querySelector('.slotm').scrollIntoView({ behavior: RM.matches ? 'auto' : 'smooth', block: 'center' }); setTimeout(rollMachine, 500); };

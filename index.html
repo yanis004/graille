@@ -84,13 +84,15 @@
   <div class="wrap">
     <div>
       <h2>La machine à graille</h2>
-      <p class="mute">Tu sais pas quoi manger ? Tire le levier. Clique sur un rouleau pour le bloquer : « Tacos » bloqué, la machine ne te sortira que des tacos.</p>
+      <p class="mute">Tu sais pas quoi manger ? Tire la bille vers le bas. Clique sur un rouleau pour le bloquer : « Tacos » bloqué, la machine ne te sortira que des tacos. Et si la harissa tombe, c’est le jackpot.</p>
       <div class="sres" id="sres" aria-live="polite"></div>
     </div>
-    <div class="mach">
+    <div class="mach" id="mach">
+      <div class="mlq" id="mlq" aria-hidden="true"><i></i><i></i></div>
+      <div class="bulbs" id="bulbs" aria-hidden="true"></div>
       <div class="reels" id="reels"></div>
-      <button class="lever" id="lever" type="button" aria-label="Tirer le levier"><span class="stick"></span><span class="ball"></span></button>
-      <button class="cta pull" id="pull" type="button">Tirer</button>
+      <button class="lever" id="lever" type="button" aria-label="Tirer le levier"><span class="track"></span><span class="ball"></span></button>
+      <button class="cta pull" id="pull" type="button">Tirer le levier</button>
     </div>
   </div>
 </section>
