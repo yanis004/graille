@@ -104,7 +104,7 @@ Geist (texte et titres), Unbounded (logo et grands chiffres), Geist Mono (ticket
 * Les notes que tu as faites dans l'aperçu Claude ne sont pas transférées : le `localStorage` est propre à chaque adresse. Le site repart des données d'exemple.
 * Pour remettre les données d'exemple à zéro : console du navigateur, `localStorage.removeItem('graille_v2')`, puis recharge.
 * Si l'appareil est réglé sur « réduire les animations », les animations sont coupées. Avec « réduire la transparence », l'effet verre devient opaque.
-* Après une modification du site déjà installé en appli, change le numéro de `V` en haut de `sw.js` (`graille-v6` → `graille-v7`) pour que les anciens fichiers en cache soient remplacés.
+* Après une modification du site déjà installé en appli, change le numéro de `V` en haut de `sw.js` (`graille-v7` → `graille-v8`) pour que les anciens fichiers en cache soient remplacés.
 * Les serveurs Overpass sont gratuits et parfois saturés : si la carte dit « OpenStreetMap ne répond pas », le bouton Réessayer relance la recherche.
 * Données de la carte © les contributeurs OpenStreetMap. Pour un site très fréquenté, il faudra un fournisseur de tuiles dédié (MapTiler, Stadia...) au lieu des tuiles d'OpenStreetMap.
 

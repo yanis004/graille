@@ -11,7 +11,7 @@ const CLOUD = !!SUPA.url;
 /* adresse publique des fichiers envoyés : seuls les médias qui commencent par là sont acceptés */
 const SBM = SUPA.url + '/storage/v1/object/public/media/';
 /* l'adresse de contact affichée dans « Confidentialité et mentions légales » (vide : pas affichée) */
-const CONTACT = '';
+const CONTACT = 'graille.app@gmail.com';
 /* retour d'un lien « mot de passe oublié » : on le repère avant que Supabase ne lise l'adresse */
 const RECOV = /(^|[#&])type=recovery(&|$)/.test(location.hash), LINKERR = (/(^|[#&])error_code=([\w-]+)/.exec(location.hash) || [])[2] || '';
 const sb = CLOUD && window.supabase ? window.supabase.createClient(SUPA.url, SUPA.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit', storageKey: 'graille_auth' } }) : null;
