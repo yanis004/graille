@@ -163,7 +163,7 @@ const colOf = id => sauce(avg(id))?.c || 'var(--line)';
 function sw(r, tag = 'button', cls = '') {
   const a = avg(r.id), s = sauce(a), c = cat(r);
   const at = tag === 'button' ? ` data-r="${esc(r.id)}" aria-label="${esc(r.nom)}, ${s ? fmt(a) + ' sur 5, ' + s.n : 'pas encore noté'}"` : ' aria-hidden="true"';
-  return `<${tag} class="sw ${cls}"${at} style="--s:${s ? s.c : 'var(--line)'};--si:${s ? ink(s.c) : 'var(--mute)'}"><span class="c"><b${cls === 'big' ? ` data-cu="${a}" data-dec="1"` : ''}>${fmt(a)}</b><i>${s ? `${s.n} · ${s.s}` : 'Pas encore noté'}</i></span><span class="l"><strong>${esc(r.nom)}</strong><em><span class="cd" style="--a:${c.a};--b:${c.b}"></span>${esc(r.type)} · ${esc(r.prix || '€')} · ${logsOf(r.id).length} avis</em></span></${tag}>`;
+  return `<${tag} class="sw ${cls}${s ? '' : ' nn'}"${at} style="--s:${s ? s.c : 'var(--line)'};--si:${s ? ink(s.c) : 'var(--mute)'}${s ? '' : `;--ca:${c.a};--cb:${c.b}`}"><span class="c"><b${cls === 'big' ? ` data-cu="${a}" data-dec="1"` : ''}>${fmt(a)}</b><i>${s ? `${s.n} · ${s.s}` : 'Pas encore noté'}</i></span><span class="l"><strong>${esc(r.nom)}</strong><em><span class="cd" style="--a:${c.a};--b:${c.b}"></span>${esc(r.type)} · ${esc(r.prix || '€')} · ${logsOf(r.id).length} avis</em></span></${tag}>`;
 }
 const card = (r, named) => `<div class="pc"${named ? ` style="view-transition-name:g-${r.id.replace(/[^\w-]/g, '')}"` : ''}>${sw(r)}</div>`;
 function rev(l, withResto) {
@@ -790,7 +790,35 @@ function route() {
   if (v === 'explorer' && EM === 'map') requestAnimationFrame(() => MAP?.invalidateSize());
 }
 /* la pastille de verre glisse sous le lien de la page en cours */
-function movePill() { const a = document.querySelector('header nav a[aria-current=page]'), p = $('pill'); p.style.opacity = a ? '' : '0'; if (!a) return; p.style.left = a.offsetLeft + 'px'; p.style.top = a.offsetTop + 'px'; p.style.width = a.offsetWidth + 'px'; p.style.height = a.offsetHeight + 'px'; }
+/* en changeant de page, la pastille (et la lentille des onglets sur téléphone)
+   s'étire comme une goutte : le bord avant part vite, l'arrière suit */
+let pillR = null, lensR = null;
+function place(el, a) { el.style.left = a.offsetLeft + 'px'; el.style.top = a.offsetTop + 'px'; el.style.width = a.offsetWidth + 'px'; el.style.height = a.offsetHeight + 'px'; return { l: a.offsetLeft, w: a.offsetWidth }; }
+function moveLens() {
+  const a = document.querySelector('.tabs a[aria-current=page]'), L = $('lens'); if (!L) return;
+  if (!a || !a.offsetWidth) { L.style.opacity = '0'; lensR = null; return; }
+  L.style.opacity = ''; const o = lensR; lensR = place(L, a);
+  if (o && o.l !== lensR.l && !RM.matches) goo(L, o, lensR);
+}
+function movePill() {
+  moveLens();
+  const a = document.querySelector('header nav a[aria-current=page]'), p = $('pill'); p.style.opacity = a ? '' : '0'; if (!a) return;
+  const o = pillR, n = pillR = place(p, a);
+  if (!o || o.l === n.l || RM.matches) return;
+  goo(p, o, n);
+}
+function goo(p, o, n) {
+  if (!p.animate) return;
+  const fwd = n.l > o.l, oR = o.l + o.w, nR = n.l + n.w;
+  /* à mi-chemin : le bord avant est déjà arrivé, l'arrière n'a fait qu'un quart du trajet */
+  const sl = fwd ? o.l + (n.l - o.l) * .25 : n.l, sr = fwd ? nR : oR + (nR - oR) * .25;
+  p.animate([
+    { left: o.l + 'px', width: o.w + 'px', transform: 'scale(1)' },
+    { offset: .38, left: sl + 'px', width: (sr - sl) + 'px', transform: 'scale(1,.82)' },
+    { offset: .75, left: (n.l + (fwd ? 3 : -3)) + 'px', width: n.w + 'px', transform: 'scale(1,1.04)' },
+    { left: n.l + 'px', width: n.w + 'px', transform: 'scale(1)' }
+  ], { duration: 620, easing: 'cubic-bezier(.3,.7,.2,1)' });
+}
 function go(v) { if (location.hash !== '#' + v) location.hash = v; else route(); }
 addEventListener('hashchange', route);
 addEventListener('resize', movePill);
@@ -1551,18 +1579,6 @@ function footDrips() {
   const rand = rng(7), f = v => v.toFixed(0);
   $('fdrip').innerHTML = SAUCES.map(s => `<span style="--s:${s.c}">${Array.from({ length: 3 }, (_, k) => `<i style="--x:${f(10 + k * 28 + rand() * 18)}%;--h:${f(12 + rand() * 46)}px;--w:${f(8 + rand() * 10)}px;--d:${(rand() * 5).toFixed(2)}s"></i>`).join('')}</span>`).join('');
 }
-const BIGC = ['#efe4c9', '#f2b705', '#f5a01a', '#f28a2e', '#e2502c', '#c3321f', '#a3141b'];
-function bigWord() {
-  $('bigw').innerHTML = [...'graille'].map((c, i) => `<span style="--c:${BIGC[i]};--i:${i}">${c}</span>`).join('');
-  new IntersectionObserver((es, o) => es.forEach(en => { if (en.isIntersecting) { $('bigw').classList.add('wave'); o.disconnect(); } }), { threshold: .4 }).observe($('bigw'));
-}
-/* chaque lettre se presse comme un tube de sauce */
-$('bigw').addEventListener('click', e => {
-  const l = e.target.closest('span'); if (!l) return;
-  $('bigw').classList.remove('wave');
-  l.classList.remove('squ'); void l.offsetWidth; l.classList.add('squ');
-  const b = l.getBoundingClientRect(); burst(b.left + b.width / 2, b.top + b.height * .15, { colors: [l.style.getPropertyValue('--c')], n: 10, spread: 70 }); buzz(8);
-});
 /* le resto du jour : le même pour tout le monde, il change à minuit */
 function dayPick() {
   const L = S.restos.filter(r => avg(r.id)); if (!L.length) return null;
@@ -2001,7 +2017,7 @@ function start(d) {
   $('at').innerHTML = TYPES.map(t => `<option>${t}</option>`).join('');
   buildReels();
   $('wrapTitle').textContent = $('fwrap').textContent = `Ta graille ${YEAR}`;
-  footDrips(); bigWord();
+  footDrips();
   if (/Mac|iPhone|iPad/.test(navigator.userAgent)) document.querySelectorAll('kbd').forEach(k => { if (k.textContent === 'Ctrl K') k.textContent = '⌘ K'; });
   $('jlg').innerHTML =`<span>Fade</span>${SAUCES.map(s => `<i style="--s:${s.c}" title="${s.n}"></i>`).join('')}<span>Masterclass</span>`;
   fillRestoSelect();

@@ -696,13 +696,6 @@ footer h4{font:600 12px/1 var(--b);text-transform:uppercase;letter-spacing:.1em;
 .fbot p{margin:0;color:var(--mute);font-size:13px;max-width:62ch}
 .ftop{border:1px solid var(--line);background:none;border-radius:999px;min-height:40px;padding:0 16px;font-weight:600;font-size:14px;transition:border-color .2s}
 .ftop:hover{border-color:var(--ink)}
-.bigw{display:flex;font:700 min(25vw,330px)/.86 var(--t);letter-spacing:-.07em;margin-top:30px;padding:.06em 0 .12em;user-select:none;white-space:nowrap}
-.bigw span{display:inline-block;color:var(--c);text-shadow:0 .035em 0 color-mix(in srgb,var(--c) 60%,#000);transform-origin:50% 100%;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
-.bigw span:hover{transform:translateY(-.07em)}
-.bigw span.squ{animation:squish .6s cubic-bezier(.3,1.6,.5,1)}
-@keyframes squish{30%{transform:scale(1.18,.72)}65%{transform:scale(.92,1.14)}}
-.bigw.wave span{animation:wave .9s cubic-bezier(.3,1.5,.5,1) backwards;animation-delay:calc(var(--i) * .07s)}
-@keyframes wave{from{transform:translateY(70%) scale(1,.6);opacity:0}}
 @media(hover:none){.kbonly{display:none}}
 
 /* ---------- téléphone : barre d'onglets, bouton noter, fenêtres en bas ---------- */
@@ -815,7 +808,8 @@ h1,h2,h3,h4{font-family:var(--t);font-weight:600;letter-spacing:-.04em}
 h1{font-weight:700}
 h2{font-size:clamp(28px,3.2vw,38px);letter-spacing:-.045em}
 .hero h1{font-size:clamp(38px,5vw,60px);letter-spacing:-.055em;line-height:1.02}
-.logo,.bigw{font-family:var(--logo)}
+.logo{font-family:var(--logo)}
+
 .lead{color:var(--mute)}
 :focus-visible{outline:2px solid color-mix(in srgb,var(--ink) 70%,transparent);outline-offset:3px}
 
@@ -1187,3 +1181,130 @@ dialog.pv{width:min(520px,calc(100% - 20px))}
   .adt .chip{justify-content:center}
   .adn{min-width:20px;height:20px;padding:0 5px;font-size:11px}
 }
+
+/* =====================================================================
+   Mise à jour : verre liquide et animations
+   (la réfraction des bords est calculée dans js/glass.js)
+   ===================================================================== */
+:root{
+  /* le reflet sur l'arête du verre : lumière en haut à gauche, rebond en bas à droite */
+  --rim:inset 1px 1.5px 0 -.5px light-dark(#ffffffe6,#ffffff40),inset -1px -1.5px 0 -.5px light-dark(#ffffff80,#ffffff14),inset 0 0 0 1px light-dark(#ffffff59,#ffffff0f),inset 0 0 18px -6px light-dark(#ffffffb3,#ffffff1a);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+}
+header .wrap,.tabs,.vtog,.srch{box-shadow:var(--rim),var(--sh1)}
+header.scd .wrap{box-shadow:var(--rim),var(--sh2)}
+.tabs{box-shadow:var(--rim),var(--sh2)}
+/* avec la réfraction, le verre peut être plus clair : on voit le fond se courber */
+.lg header .wrap.lgx,.lg .tabs.lgx{background:light-dark(#fffdf880,#2c100e80)}
+.lg .vtog.lgx,.lg .srch.lgx{background:light-dark(#ffffff6b,#ffffff0d)}
+/* le bouton Noter et la notification : du verre teinté, plus du tout opaque */
+.lg #fab.lgx{background:color-mix(in srgb,var(--ink) 80%,transparent);box-shadow:inset 1px 1.5px 0 -.5px #ffffff59,inset 0 0 14px -4px #ffffff33,0 16px 34px -14px #000c}
+.lg .toast.lgx{background:color-mix(in srgb,var(--ink) 84%,transparent)}
+
+/* ---- la pastille de navigation : une goutte qui s'étire (js : movePill) ---- */
+.pill{transition:opacity .3s,top .3s;box-shadow:inset 1px 1.5px 0 -.5px #ffffff45,inset 0 0 12px -4px #ffffff30,0 8px 18px -8px #000a}
+.tabs a[aria-current=page] i{transition:background-color .3s,transform .5s var(--spring)}
+.tabs a[aria-current=page] i{transform:scale(1.06)}
+.tabs a:active i{transform:scale(.86)}
+
+/* ---- boutons : un reflet passe au survol, un rebond à l'appui ---- */
+.cta{background-image:linear-gradient(105deg,transparent 38%,#ffffff40 50%,transparent 62%);background-size:260% 100%;background-position:120% 0;background-repeat:no-repeat;transition:transform .35s var(--spring),box-shadow .25s,background-position .8s var(--e)}
+.cta:hover{background-position:-20% 0}
+.cta:active,.ghost:active,.chip:active,.ib:active,.x:active{transform:scale(.95);transition-duration:.12s}
+.ib{transition:background-color .2s,transform .35s var(--spring)}
+.ib:hover{transform:translateY(-1px)}
+
+/* ---- cartes de resto ---- */
+/* pas encore noté : la carte prend les couleurs de son type, en verre dépoli */
+.sw.nn .c{background:
+  radial-gradient(75% 70% at 88% 12%,color-mix(in srgb,var(--ca) 78%,transparent),transparent 72%),
+  radial-gradient(80% 75% at 8% 96%,color-mix(in srgb,var(--cb) 62%,transparent),transparent 72%),
+  color-mix(in srgb,var(--ca) 22%,var(--paper));color:var(--ink)}
+.sw.nn .c::before{content:"";position:absolute;inset:0 0 auto;aspect-ratio:1;pointer-events:none;background:linear-gradient(180deg,light-dark(#ffffff70,#ffffff14),transparent 45%);-webkit-backdrop-filter:blur(0);mix-blend-mode:soft-light}
+.sw.nn .c b{opacity:.5}
+.sw.nn .c i{opacity:.75}
+.sw{position:relative;isolation:isolate}
+.sw::after,.tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(320px circle at var(--gx,50%) var(--gy,0%),#ffffff66,transparent 55%);mix-blend-mode:soft-light;z-index:2}
+.tile{position:relative;isolation:isolate}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  button.sw.tilt,.tile.tilt,.lc .mf.tilt{transform:perspective(800px) rotateX(var(--rx,0)) rotateY(var(--ry,0)) translateY(-6px);transition:transform .15s linear,box-shadow .3s}
+  .tile.tilt{transform:perspective(1000px) rotateX(var(--rx,0)) rotateY(var(--ry,0)) translateY(-4px)}
+  button.sw.tilt::after,.tile.tilt::after{opacity:1}
+  button.sw.tilt.press,.tile.tilt.press{transform:perspective(800px) rotateX(var(--rx,0)) rotateY(var(--ry,0)) scale(.97)}
+  button.sw:not(.tilt),.tile:not(.tilt){transition:transform .6s var(--spring),box-shadow .3s}
+}
+
+/* ---- rangées qui défilent : plus de barre, un fondu sur le bord ---- */
+.row{scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}
+.row::-webkit-scrollbar{display:none}
+
+/* ---- le titre se dévoile mot à mot, « couleur. » passe par toutes les sauces ---- */
+@media (prefers-reduced-motion:no-preference){
+  .hero h1 .w{animation:wordin 1s var(--e) backwards;animation-delay:calc(.1s + var(--i)*.08s)}
+  .hero h1 .w:last-child{background:linear-gradient(90deg,#f28a2e,#e2502c,#a3141b,#e2502c,#f2b705,#f28a2e) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:wordin 1s var(--e) backwards,sauce 9s linear infinite;animation-delay:calc(.1s + var(--i)*.08s),1.2s}
+  .hero .lead,.hero .srch,.hero .kp,.hero .pot{animation:softin .9s var(--e) backwards}
+  .hero .lead{animation-delay:.45s}.hero .srch{animation-delay:.55s}.hero .kp{animation-delay:.65s}.hero .pot{animation-delay:.75s}
+}
+@keyframes wordin{from{opacity:0;transform:translateY(.45em) rotate(2deg);filter:blur(12px)}}
+@keyframes softin{from{opacity:0;transform:translateY(16px);filter:blur(6px)}}
+@keyframes sauce{to{background-position:-300% 0}}
+
+/* ---- apparitions au défilement ---- */
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    .tile,.spec,.dna,.dex,.stats>div{animation:rise3 linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
+    .tiles .tile:nth-child(2n){animation-range:entry 8% entry 63%}
+    .stats>div:nth-child(2){animation-range:entry 4% entry 59%}.stats>div:nth-child(3){animation-range:entry 8% entry 63%}.stats>div:nth-child(4){animation-range:entry 12% entry 67%}
+    .sec h2{animation:blurin linear both;animation-timeline:view();animation-range:entry 10% entry 70%}
+  }
+}
+@keyframes rise3{from{opacity:0;translate:0 44px;scale:.96}}
+@keyframes blurin{from{opacity:0;filter:blur(10px);letter-spacing:-.02em}}
+
+/* ---- fenêtres : elles arrivent avec un ressort ---- */
+@media (prefers-reduced-motion:no-preference){
+  dialog[open]:not(.pal):not(.lb):not(.wr){animation:dlg2 .55s var(--spring)}
+}
+@keyframes dlg2{from{opacity:0;transform:translateY(40px) scale(.94)}}
+
+/* ---- survol de la navigation : une lueur de verre suit la souris ---- */
+.glide{position:absolute;left:0;top:0;border-radius:999px;background:var(--fill2);box-shadow:var(--rim);opacity:0;pointer-events:none;transition:left .4s var(--e),width .4s var(--e),opacity .25s}
+.glide.on{opacity:1}
+header nav a:hover{color:var(--ink)}
+
+/* ---- téléphone : une lentille de verre sous l'onglet actif ---- */
+.lens{position:absolute;z-index:0;left:0;top:0;border-radius:24px;pointer-events:none;background:light-dark(#ffffffad,#ffffff17);box-shadow:var(--rim),0 6px 16px -8px light-dark(#1c161140,#0008);transition:opacity .3s,top .3s}
+.tabs a{position:relative;z-index:1}
+
+/* ---- la progression de la page, en sauces, sous la barre du haut ---- */
+header .wrap{position:relative}
+@supports (animation-timeline:scroll()){
+  @media (prefers-reduced-motion:no-preference){
+    header .wrap::before{content:"";position:absolute;left:30px;right:30px;bottom:0;height:2px;border-radius:2px;pointer-events:none;background:linear-gradient(90deg,#efe4c9,#f2b705,#f28a2e,#e2502c,#a3141b);transform-origin:left;transform:scaleX(0);animation:prog linear both;animation-timeline:scroll(root)}
+  }
+}
+@keyframes prog{to{transform:scaleX(1)}}
+/* chargement depuis la base : une lueur file sous la barre */
+.sync header .wrap::after{content:"";position:absolute;left:30px;right:30px;bottom:0;height:2px;border-radius:2px;pointer-events:none;background:linear-gradient(90deg,transparent,#f28a2e,#e2502c,transparent) 0 0/35% 100% no-repeat;animation:syncl 1.1s var(--e) infinite}
+@keyframes syncl{from{background-position:-50% 0}to{background-position:150% 0}}
+
+/* ---- fenêtres et notifications : elles repartent en douceur ---- */
+@media (prefers-reduced-motion:no-preference){
+  dialog{transition:opacity .26s var(--e),transform .3s var(--e),overlay .3s allow-discrete,display .3s allow-discrete}
+  dialog:not([open]){opacity:0;transform:translateY(26px) scale(.96)}
+  dialog::backdrop{transition:opacity .3s,overlay .3s allow-discrete,display .3s allow-discrete}
+  dialog:not([open])::backdrop{opacity:0}
+  @starting-style{dialog[open]::backdrop{opacity:0}}
+  .toast{transition:opacity .28s,translate .35s var(--e),overlay .35s allow-discrete,display .35s allow-discrete}
+  .toast[hidden]{opacity:0;translate:0 16px}
+}
+
+/* ---- petites finitions ---- */
+.spec button .bar{transition:transform .8s cubic-bezier(.3,1.2,.4,1) calc(var(--i)*.07s),box-shadow .3s,translate .4s var(--spring)}
+.spec button:hover .bar{translate:0 -6px;box-shadow:inset 0 0 0 1px var(--ring),0 18px 30px -16px var(--s)}
+.chip,.ghost{transition:background-color .2s,border-color .2s,color .2s,transform .35s var(--spring),box-shadow .25s}
+.chip:hover,.ghost:hover{transform:translateY(-1px)}
+.sq{transition:transform .4s var(--spring)}
+.rv:hover .sq{transform:rotate(-4deg) scale(1.06)}
+.chip:active,.ghost:active{transform:scale(.95)}
+.fday[hidden]{display:none}

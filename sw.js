@@ -2,8 +2,8 @@
    Garde le site disponible hors connexion. Les fichiers du site sont pris sur le réseau
    quand il y en a (donc toujours à jour), et dans le cache sinon. Les polices Google
    sont gardées une fois chargées. Le reste (GIF, carte, base de données Supabase) passe sans cache. */
-const V = 'graille-v4', FONTS = 'graille-fonts';
-const SHELL = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/cloud.js', 'js/admin.js', 'js/vendor/supabase.js', 'manifest.webmanifest',
+const V = 'graille-v5', FONTS = 'graille-fonts';
+const SHELL = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/cloud.js', 'js/admin.js', 'js/glass.js', 'js/vendor/supabase.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 
 self.addEventListener('install', e => {

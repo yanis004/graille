@@ -34,7 +34,7 @@
   </div>
 </header>
 
-<nav class="tabs" aria-label="Navigation mobile">
+<nav class="tabs" aria-label="Navigation mobile"><span class="lens" id="lens" aria-hidden="true"></span>
   <a href="#accueil" style="--s:#efe4c9;--si:#151311"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4.5l8.5 7"/><path d="M6 10v9.5h12V10"/></svg></i><span>Accueil</span></a>
   <a href="#explorer" style="--s:#f28a2e;--si:#151311"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></i><span>Explorer</span></a>
   <a href="#journal" style="--s:#f2b705;--si:#151311"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8.5h6M9 12h6M9 15.5h3"/></svg></i><span>Journal</span></a>
@@ -221,7 +221,6 @@
     <div class="fset"><h4>Réglages</h4><ul class="fl"><li><button type="button" data-thm>Passer en mode harissa</button></li><li><button type="button" data-export>Exporter mes données</button></li><li><button type="button" data-import>Importer des données</button></li><li class="inst" hidden><button type="button" data-install>Installer l’app</button></li><li class="kbonly"><button type="button" data-pal>Raccourcis <kbd>Ctrl K</kbd> <kbd>N</kbd> <kbd>/</kbd></button></li></ul></div>
   </div>
   <div class="wrap fbot"><p id="fnote">Prototype. Enseignes réelles, avis de la communauté d’exemple. Tes notes, listes et favoris restent dans ton navigateur.</p><button class="ftop" type="button" data-gotop>Haut de page ↑</button></div>
-  <div class="wrap"><div class="bigw" id="bigw" aria-hidden="true">graille</div></div>
 </footer>
 
 <dialog id="dR" aria-labelledby="rT"><div class="dh"><h3 id="rT">Resto</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db" id="rB"></div></dialog>
@@ -369,5 +368,6 @@
 <script src="js/cloud.js" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/admin.js" defer></script>
+<script src="js/glass.js" defer></script>
 </body>
 </html>

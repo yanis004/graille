@@ -25,6 +25,7 @@ graille-vscode/
 ├── js/app.js              toute la logique
 ├── js/cloud.js            la partie en ligne : comptes, avis partagés, médias (Supabase)
 ├── js/admin.js            l’espace admin (page #admin, réservée aux comptes admin)
+├── js/glass.js            le verre liquide (réfraction des bords) et les cartes qui s’inclinent
 ├── js/vendor/supabase.js  la bibliothèque officielle Supabase 2.120.1
 ├── supabase/schema.sql    la base de données : tables, règles de sécurité, stockage
 ├── js/vendor/leaflet.js   la bibliothèque de carte, chargée seulement quand on ouvre la carte
@@ -97,7 +98,7 @@ Geist (texte et titres), Unbounded (logo et grands chiffres), Geist Mono (ticket
 * Les notes que tu as faites dans l'aperçu Claude ne sont pas transférées : le `localStorage` est propre à chaque adresse. Le site repart des données d'exemple.
 * Pour remettre les données d'exemple à zéro : console du navigateur, `localStorage.removeItem('graille_v2')`, puis recharge.
 * Si l'appareil est réglé sur « réduire les animations », les animations sont coupées. Avec « réduire la transparence », l'effet verre devient opaque.
-* Après une modification du site déjà installé en appli, change le numéro de `V` en haut de `sw.js` (`graille-v4` → `graille-v5`) pour que les anciens fichiers en cache soient remplacés.
+* Après une modification du site déjà installé en appli, change le numéro de `V` en haut de `sw.js` (`graille-v5` → `graille-v6`) pour que les anciens fichiers en cache soient remplacés.
 * Les serveurs Overpass sont gratuits et parfois saturés : si la carte dit « OpenStreetMap ne répond pas », le bouton Réessayer relance la recherche.
 * Données de la carte © les contributeurs OpenStreetMap. Pour un site très fréquenté, il faudra un fournisseur de tuiles dédié (MapTiler, Stadia...) au lieu des tuiles d'OpenStreetMap.
 

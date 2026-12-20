@@ -48,7 +48,11 @@ const okCrit = c => { const o = {}; for (const [k] of CRIT) { const v = Math.rou
 /* un autre membre qui s'appellerait « moi » ne doit pas passer pour toi */
 const other = p => p === 'moi' ? 'moi\u200b' : String(p);
 let pulling = null, lastPull = 0, offTold = false;
-const cPull = () => pulling ||= doPull().finally(() => { pulling = null; });
+/* un chargement qui traîne : une lueur passe sous la barre du haut */
+const cPull = () => pulling ||= (() => {
+  const t = setTimeout(() => document.documentElement.classList.add('sync'), 350);
+  return doPull().finally(() => { clearTimeout(t); document.documentElement.classList.remove('sync'); pulling = null; });
+})();
 async function doPull() {
   if (!sb) return false;
   await CQ.catch(() => {});
