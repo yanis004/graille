@@ -6,7 +6,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const pad = n => String(n).padStart(2, '0');
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const today = () => iso(new Date());
-const uid = () => Math.random().toString(36).slice(2, 10);
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-5);
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const KEY = 'graille_v2', OLD = 'graille_v1';
 
@@ -123,9 +123,14 @@ function seed() {
   return { v: 2, restos, logs, lists, envies: [], liked: [], me: { pseudo: 'toi', top: [null, null, null, null] } };
 }
 
+/* en ligne (js/cloud.js) : on part de la dernière copie gardée de la base, sinon des seules chaînes.
+   Hors ligne : les données d'exemple */
+const SK = CLOUD ? CKEY : KEY;
+const blank = () => ({ v: 2, uid: null, restos: seed().restos.filter(r => r.id !== 'r9' && r.id !== 'r17'), logs: [], lists: [], envies: [], liked: [], me: { pseudo: 'toi', top: [null, null, null, null], badges: [] } });
 let S;
-try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
-if (!S || S.v !== 2 || !Array.isArray(S.restos)) {
+try { S = JSON.parse(localStorage.getItem(SK)); } catch (e) { S = null; }
+if (CLOUD && (!S || S.v !== 2 || !Array.isArray(S.restos))) S = blank();
+else if (!S || S.v !== 2 || !Array.isArray(S.restos)) {
   S = seed();
   try {
     const o = JSON.parse(localStorage.getItem(OLD));
@@ -136,7 +141,7 @@ if (!S || S.v !== 2 || !Array.isArray(S.restos)) {
   } catch (e) {}
 }
 /* renvoie false si le navigateur refuse (stockage plein) */
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
+const save = () => { try { localStorage.setItem(SK, JSON.stringify(S)); return true; } catch (e) { return false; } };
 save();
 
 /* ---------- calculs ---------- */
@@ -191,9 +196,12 @@ function fanPicks() {
   const L = S.logs.filter(l => l.note && resto(l.rid)).sort((a, b) => b.date.localeCompare(a.date));
   return SAUCES.map(s => L.find(l => sauce(l.note) === s)).filter(Boolean);
 }
+/* base encore vide : l'éventail montre l'échelle des sauces et invite à noter */
+const fanDemo = () => SAUCES.map((s, i) => { const v = [1, 2.5, 3.5, 4.5, 5][i]; return `<button class="fc demo" data-log style="--i:${i};--n:5;--s:${s.c};--si:${ink(s.c)};z-index:${i + 1}" aria-label="Exemple : ${fmt(v)}, ${s.n}. Noter un repas"><span class="c"><span class="fst">${stars(v)}</span><b>${fmt(v)}</b><i>${s.n} · ${s.s}</i></span><span class="l"><strong>Ta prochaine graille</strong><em>Exemple</em></span></button>`; }).join('');
 function renderFan() {
   const T = fanPicks(), n = T.length;
-  const h = T.map((l, i) => { const r = resto(l.rid), s = sauce(l.note); return `<button class="fc" data-r="${esc(r.id)}" style="--i:${i};--n:${n};--s:${s.c};--si:${ink(s.c)};z-index:${i + 1}" aria-label="${esc(who(l))} a mis ${fmt(l.note)} à ${esc(r.nom)}"><span class="c"><span class="fst">${stars(l.note)}</span><b data-cu="${l.note}" data-dec="1">${fmt(l.note)}</b><i>${s.n} · ${s.s}</i></span><span class="l"><strong>${esc(r.nom)}</strong><em>par ${esc(who(l))}</em></span></button>`; }).join('');
+  $('fcap').textContent = !n ? 'Pas encore de notes : la tienne ouvrira le bal.' : CLOUD ? 'Les dernières notes de la communauté, de la mayo à la harissa.' : 'Les dernières notes, de la mayo à la harissa. Enseignes réelles, avis d’exemple.';
+  const h = !n ? fanDemo() : T.map((l, i) => { const r = resto(l.rid), s = sauce(l.note); return `<button class="fc" data-r="${esc(r.id)}" style="--i:${i};--n:${n};--s:${s.c};--si:${ink(s.c)};z-index:${i + 1}" aria-label="${esc(who(l))} a mis ${fmt(l.note)} à ${esc(r.nom)}"><span class="c"><span class="fst">${stars(l.note)}</span><b data-cu="${l.note}" data-dec="1">${fmt(l.note)}</b><i>${s.n} · ${s.s}</i></span><span class="l"><strong>${esc(r.nom)}</strong><em>par ${esc(who(l))}</em></span></button>`; }).join('');
   if (h !== fanSig) { fanSig = h; $('fan').innerHTML = h; countUp($('fan')); }
   const K = [['restos', S.restos.length], ['avis', S.logs.length], ['listes', S.lists.length]];
   const kp = K.map(([t, v]) => `<div><b data-cu="${v}" data-from="${kpPrev[t] ?? 0}">${v}</b><span>${t}</span></div>`).join('');
@@ -202,13 +210,14 @@ function renderFan() {
 function renderTicker() {
   const h = S.logs.filter(l => l.note).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14).map(l => { const r = resto(l.rid); return r ? `<span class="ti">${sq(l.note)}<b>${esc(who(l))}</b><span>a noté</span><button class="tl" data-r="${esc(r.id)}" tabindex="-1">${esc(r.nom)}</button><span>${stars(l.note)}</span>${l.like ? '<span class="hrt">♥</span>' : ''}</span>` : ''; }).join('');
   if (h !== tickSig) { tickSig = h; $('tk').innerHTML = h + h.replace(/<span class="ti">/g, '<span class="ti" aria-hidden="true">'); }
+  $('tk').closest('.tick').hidden = !h;
 }
 function renderHome() {
   renderFan(); renderTicker();
   $('pop').innerHTML = [...S.restos].sort((a, b) => recent(b.id, 14) - recent(a.id, 14) || avg(b.id) - avg(a.id)).slice(0, 10).map(r => card(r)).join('');
   const seenT = new Set();
-  $('feed').innerHTML = S.logs.filter(l => l.txt).sort((a, b) => b.date.localeCompare(a.date)).filter(l => !seenT.has(l.txt) && seenT.add(l.txt)).slice(0, 6).map(l => rev(l, true)).join('');
-  $('lt3').innerHTML = S.lists.filter(x => x.owner !== 'moi').sort((a, b) => b.likes - a.likes).slice(0, 4).map(listCard).join('');
+  $('feed').innerHTML = S.logs.filter(l => l.txt).sort((a, b) => b.date.localeCompare(a.date)).filter(l => !seenT.has(l.txt) && seenT.add(l.txt)).slice(0, 6).map(l => rev(l, true)).join('') || '<p class="mute emp3">Pas encore de critique. <button class="tl" data-log>Écris la première</button></p>';
+  $('lt3').innerHTML = S.lists.filter(x => x.owner !== 'moi').sort((a, b) => b.likes - a.likes).slice(0, 4).map(listCard).join('') || '<p class="mute emp3">Pas encore de liste partagée. <button class="tl" data-newlist>Crée la première</button></p>';
   if (SM.last && !SM.spinning) drawSres();
 }
 
@@ -300,7 +309,7 @@ function renderProfil() {
 /* t : niveau de difficulté, donne la couleur de la sauce. p() renvoie [progression, objectif] */
 const BADGES = [
   { id: 'first', t: 0, g: '1', n: 'Première bouchée', d: 'Logger ton premier repas', p: () => [mine().length, 1] },
-  { id: 'spot', t: 0, g: '+', n: 'Découvreur', d: 'Ajouter un spot', p: () => [S.restos.filter(r => String(r.id).startsWith('u')).length, 1] },
+  { id: 'spot', t: 0, g: '+', n: 'Découvreur', d: 'Ajouter un spot', p: () => [S.restos.filter(r => CLOUD ? S.uid && r.by === S.uid : String(r.id).startsWith('u')).length, 1] },
   { id: 'dur', t: 1, g: '½', n: 'Dent dure', d: 'Oser une note fade', p: () => [mine().filter(l => l.note && l.note <= 1.5).length, 1] },
   { id: 'ten', t: 1, g: '10', n: 'Habitué', d: 'Logger 10 repas', p: () => [mine().length, 10] },
   { id: 'eco', t: 1, g: '€', n: 'Petit budget', d: '5 repas à moins de 10 €', p: () => [mine().filter(l => l.prix && l.prix < 10).length, 5] },
@@ -332,7 +341,7 @@ function checkBadges(silent) {
   S.me.badges = Array.isArray(S.me.badges) ? S.me.badges : [];
   const fresh = BADGES.filter(b => !earned(b) && (([v, max]) => v >= max)(b.p()));
   if (!fresh.length) return;
-  fresh.forEach(b => S.me.badges.push(b.id)); save();
+  fresh.forEach(b => S.me.badges.push(b.id)); save(); if (CLOUD) cProfile();
   if (silent) return;
   bq.push(...fresh);
   if (!bOn) { bOn = true; setTimeout(nextBadge, 900); }
@@ -350,7 +359,7 @@ function nextBadge() {
 /* passe un élément au premier plan, au dessus des fenêtres ouvertes */
 function layer(el) { if (!el.showPopover) return; try { if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); } catch (e) {} }
 
-function renderAll() { checkBadges(); renderHome(); renderFoot(); renderExplorer(); renderJournal(); renderListes(); renderProfil(); if ($('dR').open) drawResto(); if ($('dL').open) drawList(); if ($('dD').open && !duelBusy) drawDuel(); if (MAP && EM === 'map') { drawPlaces(); if (selId) pickPlace(selId); } }
+function renderAll() { if (typeof renderAdmin === 'function') renderAdmin(); checkBadges(); renderHome(); renderFoot(); renderExplorer(); renderJournal(); renderListes(); renderProfil(); if ($('dR').open) drawResto(); if ($('dL').open) drawList(); if ($('dD').open && !duelBusy) drawDuel(); if (MAP && EM === 'map') { drawPlaces(); if (selId) pickPlace(selId); } if (CLOUD) paintAcct(); }
 
 /* ---------- fiche resto ---------- */
 let curR = null, rsort = 'date', frT;
@@ -372,6 +381,7 @@ function drawResto() {
       <h3>${esc(r.nom)}</h3>
       <div class="rvm"><span class="st">${stars(r2(a))}</span>${chip(a)}</div>
       <div class="small mute">${L.length} avis · ${L.filter(l => l.like).length} coups de cœur</div>
+      ${r.st === 'attente' ? '<div class="wait small">En attente de validation : visible par toi seul pour l’instant</div>' : ''}
       ${me.length ? `<div class="you small">Tu y es allé ${me.length} fois${mm ? ` · ta moyenne ${chip(mm)}` : ''}</div>` : ''}
       <div class="act"><button class="cta" data-log="${esc(r.id)}">Noter</button><button class="ghost" data-envie="${esc(r.id)}" aria-pressed="${env}">${env ? '✓ À graille' : '+ À graille'}</button></div>
       ${orderLinks(r)}
@@ -407,7 +417,7 @@ function drawList() {
    l'avis ne garde que des références { k, id } dans le localStorage. */
 /* recherche de GIF : colle ici une clé gratuite créée sur developers.giphy.com */
 const GIPHY_KEY = 'vqD2dBbQ0SAuW4tSbtWU1YP0ZhuvGMtK';
-const MAXP = 4, MO = 2 ** 20, MAXGIF = 15 * MO, MAXVID = 100 * MO;
+const MAXP = 4, MO = 2 ** 20, MAXGIF = 15 * MO, MAXVID = (CLOUD ? 50 : 100) * MO;
 const GURL = /^https:\/\/(media\d*|i)\.giphy\.com\/[^\s"'<>\\]+$/;
 const KINDS = ['img', 'gif', 'vid'];
 let dbP;
@@ -454,7 +464,12 @@ function cleanMedia(a) {
     if (!m || typeof m !== 'object' || !KINDS.includes(m.k) || n[m.k] >= lim[m.k]) continue;
     const w = Math.min(20000, Math.max(0, Math.round(+m.w || 0))), h = Math.min(20000, Math.max(0, Math.round(+m.h || 0)));
     let x;
-    if (m.k === 'gif' && typeof m.url === 'string') {
+    /* fichier envoyé dans le stockage du site : seulement nos propres adresses */
+    const sbOk = u => typeof u === 'string' && u.startsWith(SBM) && /^[\w-]+\/[\w-]+\.[a-z0-9]{2,4}$/.test(u.slice(SBM.length));
+    if (m.src === 'sb') {
+      if (!sbOk(m.url)) continue;
+      x = { k: m.k, src: 'sb', url: m.url, still: sbOk(m.still) ? m.still : '', w, h }; if (m.k === 'vid') x.dur = Math.min(86400, Math.max(0, +m.dur || 0));
+    } else if (m.k === 'gif' && typeof m.url === 'string') {
       if (!GURL.test(m.url)) continue;
       x = { k: 'gif', src: 'giphy', url: m.url, still: typeof m.still === 'string' && GURL.test(m.still) ? m.still : '', w, h, t: String(m.t ?? '').slice(0, 80) };
     } else if (typeof m.id === 'string' && /^m[a-z0-9]{1,39}$/.test(m.id)) {
@@ -470,7 +485,8 @@ const mName = m => m.k === 'vid' ? 'la vidéo' : m.k === 'gif' ? 'le GIF' : 'la 
 /* full : dans la visionneuse (GIF animé même en mouvement réduit, vidéo lisible) */
 function mTag(m, full) {
   const still = !full && (m.k === 'vid' || (m.k === 'gif' && RM.matches));
-  if (m.url) return `<img src="${esc(still && m.still ? m.still : m.url)}" alt="${esc(m.t || 'GIF')}"${full ? '' : ' loading="lazy"'} referrerpolicy="no-referrer">`;
+  if (m.url && m.k === 'vid') return full ? `<video src="${esc(m.url)}" controls autoplay playsinline></video>` : `<img src="${esc(m.still || '')}" alt="Aperçu de la vidéo" loading="lazy">`;
+  if (m.url) return `<img src="${esc(still && m.still ? m.still : m.url)}" alt="${m.k === 'img' ? 'Photo du repas' : esc(m.t || 'GIF')}"${full ? '' : ' loading="lazy"'} referrerpolicy="no-referrer">`;
   if (m.k === 'vid' && full) return `<video data-mid="${esc(m.id)}" controls autoplay playsinline></video>`;
   return `<img data-mid="${esc(m.id)}"${still ? ' data-still' : ''} alt="${m.k === 'vid' ? 'Aperçu de la vidéo' : m.k === 'gif' ? 'GIF' : 'Photo du repas'}"${full ? '' : ' loading="lazy"'}>`;
 }
@@ -578,7 +594,7 @@ async function addFiles(list) {
     const k = f.type === 'image/gif' ? 'gif' : f.type.startsWith('video/') ? 'vid' : 'img';
     if (k === 'img' && cnt('img') >= MAXP) { warn.add(`${MAXP} photos max par avis`); continue; }
     if (k === 'gif' && f.size > MAXGIF) { warn.add('GIF trop lourd : 15 Mo max'); continue; }
-    if (k === 'vid' && f.size > MAXVID) { warn.add('Vidéo trop lourde : 100 Mo max'); continue; }
+    if (k === 'vid' && f.size > MAXVID) { warn.add(`Vidéo trop lourde : ${MAXVID / MO} Mo max`); continue; }
     mBusy++; paintMedia();
     try { putMedia(k === 'vid' ? await fromVideo(f) : await fromImage(f, k === 'gif'), warn); }
     catch (e) { warn.add(e?.name === 'QuotaExceededError' ? 'Stockage du navigateur plein' : k === 'vid' ? 'Ton navigateur ne sait pas lire cette vidéo' : 'Impossible de lire cette image'); }
@@ -657,6 +673,7 @@ function setRating(v) {
 const setMode = m => document.querySelectorAll('[name=mode]').forEach(i => i.checked = i.value === m);
 function resetLog() { $('fLog').reset(); LF.edit = null; LF.rating = 0; LF.crit = {}; LF.tags = []; LF.media = []; }
 function openLog(rid, editId) {
+  if (needAuth('Crée ton compte pour noter ce repas', () => openLog(rid, editId))) return;
   fillRestoSelect();
   if (editId) {
     const l = S.logs.find(x => x.id === editId); if (!l) return;
@@ -691,14 +708,24 @@ $('ls').addEventListener('keydown', e => {
 });
 $('ll').addEventListener('change', () => { if ($('ll').checked) { const b = $('ll').getBoundingClientRect(); burst(b.left + b.width / 2, b.top + b.height / 2, { colors: ['#d7261e', '#e2502c', '#f28a2e'], n: 12, spread: 55, host: $('dG') }); } });
 
-$('fLog').addEventListener('submit', e => {
+let logBusy = false;
+$('fLog').addEventListener('submit', async e => {
   e.preventDefault();
-  const rid = $('lr').value; if (!resto(rid)) return;
+  const rid = $('lr').value; if (!resto(rid) || logBusy) return;
+  if (needAuth('Connecte-toi pour enregistrer ce repas')) return;
   const data = { rid, note: LF.rating, like: $('ll').checked, crit: { ...LF.crit }, tags: [...LF.tags], mode: document.querySelector('[name=mode]:checked')?.value || '', cmd: $('lc').value.trim(), prix: Math.max(0, parseFloat(String($('lp').value).replace(',', '.')) || 0), txt: $('lt').value.trim(), date: $('ld').value || today(), media: LF.media.map(m => ({ ...m })) };
+  /* en ligne : les photos et vidéos partent d'abord dans le stockage */
+  if (CLOUD && data.media.some(m => !m.url)) {
+    const b = $('lgo'), lbl = b.textContent; logBusy = true; b.disabled = true; b.textContent = 'Envoi des médias…';
+    try { data.media = await cUpMedia(data.media); }
+    catch (x) { toast(`Médias pas envoyés : ${cMsg(x)}`); return; }
+    finally { logBusy = false; b.disabled = false; b.textContent = lbl; }
+  }
   const was = LF.edit;
   let nl = null;
   if (was) { const l = S.logs.find(x => x.id === was); if (l) { Object.assign(l, data); delete l.photo; } lastNew = was; }
   else { nl = { id: uid(), user: 'moi', likes: 0, ...data }; S.logs.push(nl); lastNew = nl.id; }
+  if (CLOUD) cSaveReview(nl || S.logs.find(x => x.id === was));
   try { localStorage.removeItem(DK); } catch (e) {}
   const ok = save();
   resetLog(); $('dG').close(); renderAll(); snap();
@@ -710,14 +737,14 @@ $('fSpot').addEventListener('submit', e => {
   e.preventDefault();
   const nom = $('an').value.trim(); if (!nom) return;
   const r = { id: 'u' + uid(), nom: nom.slice(0, 60), type: CATS[$('at').value] ? $('at').value : 'Burger', prix: $('ap').value, ville: $('av').value.trim().slice(0, 40) || 'Indépendant' };
-  S.restos.push(r); save(); $('fSpot').reset(); $('dS').close(); renderAll(); snap();
-  toast(`${r.nom} ajouté`); openResto(r.id);
+  S.restos.push(r); if (CLOUD) cResto(r); save(); $('fSpot').reset(); $('dS').close(); renderAll(); snap();
+  toast(r.st === 'attente' ? `${r.nom} proposé : visible par tous dès qu’il sera validé` : `${r.nom} ajouté`); openResto(r.id);
 });
 $('fNew').addEventListener('submit', e => {
   e.preventDefault();
   const nom = $('nn').value.trim(); if (!nom) return;
   const x = { id: 'm' + uid(), owner: 'moi', nom: nom.slice(0, 80), desc: $('nd').value.trim(), items: pendingRid ? [pendingRid] : [], likes: 0 };
-  S.lists.push(x); save(); $('fNew').reset(); $('dN').close();
+  S.lists.push(x); if (CLOUD) cSaveList(x); save(); $('fNew').reset(); $('dN').close();
   const fromResto = pendingRid; pendingRid = null; renderAll(); snap();
   toast(`Liste « ${x.nom} » créée`);
   if (!fromResto) openList(x.id);
@@ -750,9 +777,12 @@ function toast(msg, undo) { undoFn = undo || null; $('toastT').textContent = msg
 $('toastU').addEventListener('click', () => { if (undoFn) undoFn(); hideToast(); });
 
 /* ---------- navigation ---------- */
-const VIEWS = ['accueil', 'explorer', 'journal', 'listes', 'profil'];
+const VIEWS = ['accueil', 'explorer', 'journal', 'listes', 'profil', 'admin'];
 function route() {
   let v = location.hash.slice(1); if (!VIEWS.includes(v)) v = 'accueil';
+  /* l'espace admin ne s'ouvre qu'aux comptes admin (la base, elle, refuse le reste) */
+  if (v === 'admin' && !(CLOUD && ADMIN)) v = 'accueil';
+  if (v === 'admin' && typeof renderAdmin === 'function') renderAdmin(true);
   document.querySelectorAll('.view').forEach(e => e.hidden = e.id !== 'v-' + v);
   document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
   scrollTo(0, 0); movePill();
@@ -760,7 +790,7 @@ function route() {
   if (v === 'explorer' && EM === 'map') requestAnimationFrame(() => MAP?.invalidateSize());
 }
 /* la pastille de verre glisse sous le lien de la page en cours */
-function movePill() { const a = document.querySelector('header nav a[aria-current=page]'), p = $('pill'); if (!a) return; p.style.left = a.offsetLeft + 'px'; p.style.top = a.offsetTop + 'px'; p.style.width = a.offsetWidth + 'px'; p.style.height = a.offsetHeight + 'px'; }
+function movePill() { const a = document.querySelector('header nav a[aria-current=page]'), p = $('pill'); p.style.opacity = a ? '' : '0'; if (!a) return; p.style.left = a.offsetLeft + 'px'; p.style.top = a.offsetTop + 'px'; p.style.width = a.offsetWidth + 'px'; p.style.height = a.offsetHeight + 'px'; }
 function go(v) { if (location.hash !== '#' + v) location.hash = v; else route(); }
 addEventListener('hashchange', route);
 addEventListener('resize', movePill);
@@ -1295,10 +1325,11 @@ function pickPlace(id) {
 }
 function addPlace(id) {
   const p = PLACES.find(x => x.id === id); if (!p) return;
+  if (needAuth('Crée ton compte pour ajouter ce resto', () => addPlace(id))) return;
   let r = matchPlace(p);
   if (!r) {
     r = { id: 'u' + uid(), nom: p.name, type: typeOf(p.cuisine), prix: '€', ville: p.city || 'Indépendant', lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6), osm: p.id };
-    S.restos.push(r); save(); renderAll(); toast(`${r.nom} ajouté à Graille`);
+    S.restos.push(r); if (CLOUD) cResto(r); save(); renderAll(); toast(r.st === 'attente' ? `${r.nom} proposé : visible par tous dès qu’il sera validé` : `${r.nom} ajouté à Graille`);
   }
   openLog(r.id);
 }
@@ -1405,46 +1436,56 @@ document.addEventListener('click', e => {
   if ('vgo' in d) { vGo(+d.vgo); return; }
   if ('clrdraft' in d) { resetLog(); $('ld').value = today(); setRating(0); critRows(); tagRow(); paintMedia(); $('lgo').textContent = 'Enregistrer'; $('lgT').textContent = 'Noter un repas'; snap(); return; }
   if ('export' in d) { exportData(); return; }
-  if ('import' in d) { $('imp').click(); return; }
+  if ('import' in d) { if (needAuth('Connecte-toi pour importer tes avis dans ton compte')) return; $('imp').click(); return; }
+  if ('acct' in d) { if (ME) go('profil'); else openAuth(); return; }
+  if ('auth' in d) { openAuth(null, d.auth); return; }
+  if ('logout' in d) { cLogout(); return; }
+  if ('migrate' in d) { const lg = legacy(); if (lg) cMigrate(lg.o, true); return; }
   if ('reset' in d) {
+    if (CLOUD) return;
     const old = S; S = seed(); S.me.pseudo = old.me.pseudo; save(); closeDialogs(); renderAll();
     toast('Données d’exemple remises', () => { S = old; save(); renderAll(); }); return;
   }
   if ('r' in d) { if (t.closest('#dR') && d.r === curR) return; openResto(d.r); return; }
   if ('log' in d) { openLog(d.log); return; }
   if ('spot' in d) {
+    if (needAuth('Crée ton compte pour ajouter un spot')) return;
     const q = t.closest('#dK') ? $('kq').value : t.closest('#grid') ? $('q').value : '';
     if (q.trim()) $('an').value = q.trim().slice(0, 60);
     if ($('dK').open) $('dK').close();
     $('dS').showModal(); return;
   }
   if ('list' in d) { openList(d.list); return; }
-  if ('newlist' in d) { pendingRid = d.newlist || null; $('dN').showModal(); return; }
+  if ('newlist' in d) { if (needAuth('Crée ton compte pour faire tes listes')) return; pendingRid = d.newlist || null; $('dN').showModal(); return; }
   if ('edit' in d) { openLog(null, d.edit); return; }
   if ('chip' in d) { vt(() => { F.type = d.chip; renderExplorer(); }); snap(); return; }
   if ('sf' in d) { vt(() => { F.sauce = +d.sf; renderExplorer(); }); snap(); return; }
   if ('sauce' in d) { const i = +d.sauce, n = S.restos.filter(r => sauce(avg(r.id)) === SAUCES[i]).length, [x, y] = centerOf(t.querySelector('.bar') || t); splashTo('explorer', x, y, { sauce: i, title: SAUCES[i].n, sub: `${n} resto${n > 1 ? 's' : ''} sauce ${SAUCES[i].s.toLowerCase()}`, apply: () => { F.sauce = i; F.type = ''; $('q').value = ''; $('fp').value = ''; $('fs').value = 'note'; renderExplorer(); snap(); } }); return; }
   if ('scroll' in d) { $('pop').scrollBy({ left: +d.scroll * $('pop').clientWidth * .8, behavior: RM.matches ? 'auto' : 'smooth' }); return; }
   if ('like' in d) {
+    if (needAuth('Connecte-toi pour aimer cette critique')) return;
     const host = t.closest('dialog'), i = S.liked.indexOf(d.like); i < 0 ? S.liked.push(d.like) : S.liked.splice(i, 1); save(); renderAll();
+    if (CLOUD) cLike(d.like, i < 0);
     if (i < 0) buzz(10);
     if (i < 0) { bumpAll(`[data-like="${CSS.escape(d.like)}"]`); burst(e.clientX, e.clientY, { colors: ['#d7261e', '#e2502c'], n: 8, spread: 40, host }); }
     return;
   }
   if ('envie' in d) {
+    if (needAuth('Connecte-toi pour garder tes envies')) return;
     const i = S.envies.indexOf(d.envie); i < 0 ? S.envies.unshift(d.envie) : S.envies.splice(i, 1); save(); renderAll();
+    if (CLOUD) cEnvie(d.envie, i < 0);
     bumpAll(`[data-envie="${CSS.escape(d.envie)}"]`);
     toast(i < 0 ? 'Ajouté à « À graille »' : 'Retiré de « À graille »'); return;
   }
   if ('addlist' in d) {
     const x = S.lists.find(l => l.id === $('alSel')?.value); if (!x) return;
     if (x.items.includes(d.addlist)) { toast('Déjà dans cette liste'); return; }
-    x.items.push(d.addlist); save(); renderAll(); toast(`Ajouté à « ${x.nom} »`); return;
+    x.items.push(d.addlist); if (CLOUD) cSaveList(x); save(); renderAll(); toast(`Ajouté à « ${x.nom} »`); return;
   }
-  if ('rm' in d) { const x = S.lists.find(l => l.id === curL); if (!x) return; const i = x.items.indexOf(d.rm); if (i < 0) return; x.items.splice(i, 1); save(); renderAll(); toast('Retiré de la liste', () => { x.items.splice(i, 0, d.rm); save(); renderAll(); }); return; }
-  if ('dellist' in d) { const i = S.lists.findIndex(l => l.id === curL); if (i < 0) return; const [gone] = S.lists.splice(i, 1); save(); $('dL').close(); renderAll(); toast('Liste supprimée', () => { S.lists.splice(i, 0, gone); save(); renderAll(); }); return; }
+  if ('rm' in d) { const x = S.lists.find(l => l.id === curL); if (!x) return; const i = x.items.indexOf(d.rm); if (i < 0) return; x.items.splice(i, 1); if (CLOUD) cSaveList(x); save(); renderAll(); toast('Retiré de la liste', () => { x.items.splice(i, 0, d.rm); if (CLOUD) cSaveList(x); save(); renderAll(); }); return; }
+  if ('dellist' in d) { const i = S.lists.findIndex(l => l.id === curL); if (i < 0) return; const [gone] = S.lists.splice(i, 1); if (CLOUD) cDelList(gone.id); save(); $('dL').close(); renderAll(); toast('Liste supprimée', () => { S.lists.splice(i, 0, gone); if (CLOUD) cSaveList(gone); save(); renderAll(); }); return; }
   if ('del' in d) {
-    const done = () => { const i = S.logs.findIndex(l => l.id === d.del); if (i < 0) return; const [gone] = S.logs.splice(i, 1); save(); renderAll(); toast('Repas supprimé', () => { S.logs.splice(i, 0, gone); lastNew = gone.id; save(); renderAll(); lastNew = null; }); };
+    const done = () => { const i = S.logs.findIndex(l => l.id === d.del); if (i < 0) return; const [gone] = S.logs.splice(i, 1); if (CLOUD) cDelReview(gone); save(); renderAll(); toast('Repas supprimé', () => { S.logs.splice(i, 0, gone); if (CLOUD) cSaveReview(gone); lastNew = gone.id; save(); renderAll(); lastNew = null; }); };
     const row = t.closest('.dy');
     if (row && !RM.matches) row.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(48px)' }], { duration: 240, easing: 'ease-in' }).onfinish = done; else done();
     return;
@@ -1460,11 +1501,15 @@ document.querySelectorAll('dialog').forEach(dl => dl.addEventListener('click', e
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'rsort') { rsort = t.value; drawResto(); }
-  if (t.dataset.top !== undefined) { S.me.top[+t.dataset.top] = t.value || null; save(); renderProfil(); }
+  if (t.dataset.top !== undefined) { S.me.top[+t.dataset.top] = t.value || null; save(); renderProfil(); if (CLOUD) { cProfile(); paintAcct(); } }
 });
 $('q').addEventListener('input', renderExplorer);
 ['fp', 'fs'].forEach(i => $(i).addEventListener('input', () => vt(renderExplorer)));
-$('pseudo').addEventListener('input', () => { S.me.pseudo = $('pseudo').value.trim().slice(0, 24) || 'toi'; save(); renderHome(); renderProfil(); });
+$('pseudo').addEventListener('input', () => {
+  S.me.pseudo = $('pseudo').value.trim().slice(0, 24) || 'toi'; save(); renderHome(); renderProfil();
+  /* en ligne, le pseudo suit les règles des comptes : on prévient tout de suite */
+  if (CLOUD) { $('pseudo').setAttribute('aria-invalid', !PSEUDO.test(S.me.pseudo) || /^(moi|toi)$/i.test(S.me.pseudo)); paintAcct(); cProfile(true); }
+});
 $('pop').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); $('pop').scrollBy({ left: d * 180, behavior: RM.matches ? 'auto' : 'smooth' }); } });
 
 /* ---------- mouvements ---------- */
@@ -1888,14 +1933,20 @@ addEventListener('keydown', e => {
 const closeDialogs = () => document.querySelectorAll('dialog[open]').forEach(dl => dl.close());
 /* les photos, GIF et vidéos partent dans le même fichier, en data URL */
 let exporting = false;
+/* en ligne, l'export ne garde que ce qui est à toi */
+function mineOnly() {
+  const logs = mine(), lists = S.lists.filter(x => x.owner === 'moi'), need = new Set([...logs.map(l => l.rid), ...lists.flatMap(x => x.items), ...S.envies, ...S.me.top.filter(Boolean)]);
+  return { v: 2, restos: S.restos.filter(r => need.has(r.id)).map(({ by, ...r }) => r), logs, lists, envies: [...S.envies], liked: [], me: S.me, duel: S.duel };
+}
 async function exportData() {
   if (exporting) return; exporting = true;
+  const D = CLOUD ? mineOnly() : S;
   try {
-    const ids = [...new Set(S.logs.flatMap(l => (l.media || []).map(m => m.id).filter(Boolean)))], media = {};
+    const ids = [...new Set(D.logs.flatMap(l => (l.media || []).map(m => m.id).filter(Boolean)))], media = {};
     if (ids.length) toast(`Préparation de l’export (${plural(ids.length, 'média')})…`);
     for (const id of ids) { try { const v = await mGet(id); if (v?.b) media[id] = v.s ? { b: await blobData(v.b), s: await blobData(v.s) } : { b: await blobData(v.b) }; } catch (e) {} }
     const a = document.createElement('a'), n = Object.keys(media).length;
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(n ? { ...S, media } : S, null, n ? 0 : 2)], { type: 'application/json' }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(n ? { ...D, media } : D, null, n ? 0 : 2)], { type: 'application/json' }));
     a.download = `graille-${today()}.json`; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     toast(n ? `Fichier exporté avec ${plural(n, 'média')}` : 'Fichier exporté');
@@ -1935,6 +1986,7 @@ $('imp').addEventListener('change', async () => {
   for (const [id, v] of Object.entries(out)) {
     try { await mPut(id, v.s ? { b: await dataBlob(v.b), s: await dataBlob(v.s) } : { b: await dataBlob(v.b) }); MURL.delete(id); MURL.delete(id + ':s'); } catch (e) { miss++; }
   }
+  if (CLOUD) { if (!needAuth('Connecte-toi pour importer tes avis dans ton compte')) await cMigrate(next, false); return; }
   const old = S; S = next;
   if (!save()) { S = old; save(); toast('Fichier trop lourd pour ce navigateur'); return; }
   closeDialogs(); renderAll();
@@ -1977,6 +2029,7 @@ function start(d) {
   requestAnimationFrame(() => requestAnimationFrame(() => { $('fan').classList.add('open'); setTimeout(() => $('fan').classList.add('ready'), 1300); }));
 }
 start(loadDraft());
+cStart();
 
 /* ancienne version : une photo en data URL dans le localStorage. On la passe dans IndexedDB,
    puis on supprime les fichiers que plus aucun avis ni brouillon n'utilise */
@@ -1993,7 +2046,7 @@ async function tidyMedia() {
   } catch (e) { return; }
   if (moved) { save(); renderAll(); }
   try {
-    const used = new Set([...S.logs, LF].flatMap(l => (l.media || []).map(m => m.id).filter(Boolean)));
+    const used = new Set([...S.logs, LF, ...(CLOUD ? legacy()?.o.logs || [] : [])].flatMap(l => (l.media || []).map(m => m.id).filter(Boolean)));
     const gone = (await mKeys()).filter(k => !used.has(k));
     if (gone.length) await mDel(gone);
   } catch (e) {}

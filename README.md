@@ -23,6 +23,10 @@ graille-vscode/
 ├── css/style.css          tous les styles ; la refonte « verre liquide » est le dernier bloc
 ├── css/vendor/leaflet.css styles de la carte (Leaflet 1.9.4)
 ├── js/app.js              toute la logique
+├── js/cloud.js            la partie en ligne : comptes, avis partagés, médias (Supabase)
+├── js/admin.js            l’espace admin (page #admin, réservée aux comptes admin)
+├── js/vendor/supabase.js  la bibliothèque officielle Supabase 2.120.1
+├── supabase/schema.sql    la base de données : tables, règles de sécurité, stockage
 ├── js/vendor/leaflet.js   la bibliothèque de carte, chargée seulement quand on ouvre la carte
 └── .vscode/               extensions recommandées
 ```
@@ -71,6 +75,19 @@ graille-vscode/
 | `dexData()`, `renderDex()` | Le Graillédex du profil : une carte par resto, débloquée quand tu le goûtes. Sa rareté vient de ta meilleure note (mayo = commune, harissa = légendaire), reflet holographique qui suit la souris |
 | `openParty()`, `pvVote()` | Mode soirée : le téléphone passe de main en main, chacun swipe 8 restos, Graille trouve celui qui met tout le monde d'accord |
 
+## En ligne : comptes et base de données (Supabase)
+
+Le site est branché sur un projet Supabase (adresse et clé publique en haut de `js/cloud.js`). Sans compte, on peut tout lire ; avec un compte (pseudo, e-mail, mot de passe), on note, on like, on fait ses listes et ses envies, et on retrouve tout sur n’importe quel appareil. Les photos, GIF et vidéos partent dans le stockage `media` (50 Mo max par fichier).
+
+* **La base** : `supabase/schema.sql`, à coller dans Supabase > SQL Editor > Run. Le script peut être relancé sans risque.
+* **La sécurité** : chaque table a ses règles (Row Level Security). On lit tout, on ne modifie que ce qui est à soi, les envies restent privées, chacun n’envoie des fichiers que dans son dossier.
+* **La clé** `sb_publishable_…` est faite pour être publique. Ne mets jamais la clé `secret` / `service_role` dans le site.
+* **Avant les comptes** : si des avis étaient gardés dans le navigateur, le profil propose « Ajouter mes avis de cet appareil ». Un fichier exporté s’importe aussi dans le compte.
+* **Mode hors ligne** : le site garde la dernière version lue (clé `graille_c1`) et l’affiche sans réseau. Pour revenir au mode « tout dans le navigateur » avec les données d’exemple, vide `SUPA.url` dans `js/cloud.js`.
+* **E-mails** : la confirmation d’e-mail est désactivée, car le service d’e-mail gratuit de Supabase n’écrit qu’aux membres de l’équipe. Pour « mot de passe oublié », il faudra brancher un service d’e-mail (Resend, Brevo...) dans Authentication > Emails > SMTP.
+* Le duel et la machine restent personnels, dans le navigateur.
+* **Espace admin** (`#admin`, lien dans le profil) : ajouter, modifier, masquer ou supprimer une enseigne ; valider ou refuser les restos proposés par les membres (ils restent « en attente », visibles par leur auteur seul, jusque-là) ; supprimer un avis ou une liste. Pour devenir admin : crée ton compte sur le site, puis lance dans le SQL Editor la dernière ligne de `supabase/schema.sql` avec ton pseudo. La base refuse ces actions à tout autre compte.
+
 ## Polices
 
 Geist (texte et titres), Unbounded (logo et grands chiffres), Geist Mono (ticket de caisse), chargées depuis Google Fonts.
@@ -80,11 +97,10 @@ Geist (texte et titres), Unbounded (logo et grands chiffres), Geist Mono (ticket
 * Les notes que tu as faites dans l'aperçu Claude ne sont pas transférées : le `localStorage` est propre à chaque adresse. Le site repart des données d'exemple.
 * Pour remettre les données d'exemple à zéro : console du navigateur, `localStorage.removeItem('graille_v2')`, puis recharge.
 * Si l'appareil est réglé sur « réduire les animations », les animations sont coupées. Avec « réduire la transparence », l'effet verre devient opaque.
-* Après une modification du site déjà installé en appli, change le numéro de `V` en haut de `sw.js` (`graille-v3` → `graille-v4`) pour que les anciens fichiers en cache soient remplacés.
+* Après une modification du site déjà installé en appli, change le numéro de `V` en haut de `sw.js` (`graille-v4` → `graille-v5`) pour que les anciens fichiers en cache soient remplacés.
 * Les serveurs Overpass sont gratuits et parfois saturés : si la carte dit « OpenStreetMap ne répond pas », le bouton Réessayer relance la recherche.
 * Données de la carte © les contributeurs OpenStreetMap. Pour un site très fréquenté, il faudra un fournisseur de tuiles dédié (MapTiler, Stadia...) au lieu des tuiles d'OpenStreetMap.
 
 ## Prochaines étapes possibles
 
-* Une vraie base de données et des comptes (Supabase ou Firebase par exemple) pour partager les critiques entre utilisateurs. Les photos et vidéos passeraient alors d’IndexedDB à un vrai stockage en ligne.
-* Des pages profil publiques avec abonnés.
+* Mot de passe oublié (service d’e-mail à brancher), signalement des avis, pages profil publiques avec abonnés.
