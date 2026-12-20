@@ -20,6 +20,8 @@ graille-vscode/
 ├── manifest.webmanifest   la fiche de l'appli installable (nom, couleurs, icônes, raccourcis)
 ├── sw.js                  le service worker : garde le site en cache pour l'ouvrir sans réseau
 ├── icons/                 icônes de l'appli (192, 512, maskable, Apple, favicon)
+├── logos/                 logos des enseignes, r0.webp à r16.webp (128 × 128), nommés d’après l’id du resto
+├── og.png                 l’aperçu affiché quand on partage le lien (1200 × 630)
 ├── css/style.css          tous les styles ; la refonte « verre liquide » est le dernier bloc
 ├── css/vendor/leaflet.css styles de la carte (Leaflet 1.9.4)
 ├── js/app.js              toute la logique
@@ -61,7 +63,8 @@ graille-vscode/
 | `openDuel()`, `pickDuel()` | Le duel : deux restos face à face, classement perso calculé façon Elo (`S.duel`) |
 | `openWrap()`, `wrapSlides()` | Le récap de l'année en stories (profil d'exemple tant que tu as moins de 3 repas) |
 | `persona()`, `renderDNA()` | Ta personnalité graille et le radar « Ton ADN graille » du profil |
-| `renderFoot()`, `footDrips()`, `bigWord()` | Le footer : bande de sauce qui coule, resto du jour (le même pour tous, change à minuit), lettres « graille » à presser |
+| `renderFoot()`, `footDrips()` | Le footer : bande de sauce qui coule, resto du jour (le même pour tous, change à minuit) |
+| `LOGOS`, `logo()` | Les logos des enseignes sur les cartes, les fiches, les avis et l’admin. Pour en ajouter un : un fichier `logos/<id>.webp` carré, et l’id dans `LOGOS` |
 | `.tabs`, `#fab`, `SHEET`, `buzz()` | Mode téléphone : barre d'onglets en bas, bouton Noter flottant, fenêtres qui montent du bas et se ferment en les tirant, header qui se cache au défilement, petites vibrations (Android) |
 | `exportData()`, `clean()` | Export et import des données en `.json`, avec vérification du fichier importé |
 | `orderLinks()`, `ORDER` | Boutons Uber Eats et Deliveroo sur chaque fiche (simples liens, ces services n'ont pas d'API publique) |
@@ -85,8 +88,11 @@ Le site est branché sur un projet Supabase (adresse et clé publique en haut de
 * **La clé** `sb_publishable_…` est faite pour être publique. Ne mets jamais la clé `secret` / `service_role` dans le site.
 * **Avant les comptes** : si des avis étaient gardés dans le navigateur, le profil propose « Ajouter mes avis de cet appareil ». Un fichier exporté s’importe aussi dans le compte.
 * **Mode hors ligne** : le site garde la dernière version lue (clé `graille_c1`) et l’affiche sans réseau. Pour revenir au mode « tout dans le navigateur » avec les données d’exemple, vide `SUPA.url` dans `js/cloud.js`.
-* **E-mails** : la confirmation d’e-mail est désactivée, car le service d’e-mail gratuit de Supabase n’écrit qu’aux membres de l’équipe. Pour « mot de passe oublié », il faudra brancher un service d’e-mail (Resend, Brevo...) dans Authentication > Emails > SMTP.
-* Le duel et la machine restent personnels, dans le navigateur.
+* **E-mails** : la confirmation d’e-mail est désactivée, car le service d’e-mail gratuit de Supabase n’écrit qu’aux membres de l’équipe. Pour « mot de passe oublié », il faudra brancher un service d’e-mail (Resend, Brevo...) dans Authentication > Emails > SMTP. Tant que ce n’est pas fait, le lien « Mot de passe oublié ? » ne peut pas envoyer d’e-mail. Le lien reçu ramène sur le site, qui demande le nouveau mot de passe (`cForgot()`, `cNewPassword()`).
+* **Signaler un avis** (`openReport()`, table `reports`) : drapeau sur les avis des autres, l’auteur ne voit pas qui l’a signalé. L’admin les retrouve dans l’onglet « Signalés ».
+* **Supprimer son compte** (profil, `cDeleteAccount()`) : efface les photos et vidéos, puis le compte via la fonction `delete_my_account()` ; la base supprime le reste avec lui.
+* **Confidentialité et mentions légales** : fenêtre `#dJ` (lien dans le pied de page). L’adresse de contact se règle avec `CONTACT` en haut de `js/cloud.js`.
+* Le duel et la machine restent personnels, dans le navigateur. Les restos sans note sortent de la machine avec la sauce « À découvrir ».
 * **Espace admin** (`#admin`, lien dans le profil) : ajouter, modifier, masquer ou supprimer une enseigne ; valider ou refuser les restos proposés par les membres (ils restent « en attente », visibles par leur auteur seul, jusque-là) ; supprimer un avis ou une liste. Pour devenir admin : crée ton compte sur le site, puis lance dans le SQL Editor la dernière ligne de `supabase/schema.sql` avec ton pseudo. La base refuse ces actions à tout autre compte.
 
 ## Polices
@@ -98,10 +104,11 @@ Geist (texte et titres), Unbounded (logo et grands chiffres), Geist Mono (ticket
 * Les notes que tu as faites dans l'aperçu Claude ne sont pas transférées : le `localStorage` est propre à chaque adresse. Le site repart des données d'exemple.
 * Pour remettre les données d'exemple à zéro : console du navigateur, `localStorage.removeItem('graille_v2')`, puis recharge.
 * Si l'appareil est réglé sur « réduire les animations », les animations sont coupées. Avec « réduire la transparence », l'effet verre devient opaque.
-* Après une modification du site déjà installé en appli, change le numéro de `V` en haut de `sw.js` (`graille-v5` → `graille-v6`) pour que les anciens fichiers en cache soient remplacés.
+* Après une modification du site déjà installé en appli, change le numéro de `V` en haut de `sw.js` (`graille-v6` → `graille-v7`) pour que les anciens fichiers en cache soient remplacés.
 * Les serveurs Overpass sont gratuits et parfois saturés : si la carte dit « OpenStreetMap ne répond pas », le bouton Réessayer relance la recherche.
 * Données de la carte © les contributeurs OpenStreetMap. Pour un site très fréquenté, il faudra un fournisseur de tuiles dédié (MapTiler, Stadia...) au lieu des tuiles d'OpenStreetMap.
 
 ## Prochaines étapes possibles
 
-* Mot de passe oublié (service d’e-mail à brancher), signalement des avis, pages profil publiques avec abonnés.
+* Pages profil publiques avec abonnés.
+* Logo pour Black & White Burger (`r18`) et pour les enseignes ajoutées depuis l’admin.

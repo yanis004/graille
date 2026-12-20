@@ -11,14 +11,17 @@ function renderAdmin(force) {
   const v = $('v-admin');
   if (!v || (v.hidden && !force) || !ADMIN || !ADM) return;
   const R = ADM.restos, V = ADM.reviews, Ls = ADM.lists, wait = R.filter(r => r.st === 'attente');
+  /* les avis signalés, du plus signalé au moins signalé */
+  const sig = new Map(); for (const x of ADM.reports || []) { const s = sig.get(x.review_id) || []; s.push(x); sig.set(x.review_id, s); }
+  const flagged = V.filter(x => sig.has(x.id)).sort((a, b) => sig.get(b.id).length - sig.get(a.id).length);
   const wk = iso(new Date(Date.now() - 7 * 864e5));
   $('adst').innerHTML = statRow([
     [ADM.members.length, 'membres'], [R.filter(r => r.st === 'ok').length, 'enseignes visibles'],
-    [wait.length, 'à valider'], [V.length, 'avis'], [V.filter(x => x.date >= wk).length, 'avis cette semaine'], [Ls.length, 'listes']
+    [wait.length, 'à valider'], [flagged.length, 'avis signalés'], [V.length, 'avis'], [V.filter(x => x.date >= wk).length, 'avis cette semaine'], [Ls.length, 'listes']
   ]);
-  const tabs = [['att', 'À valider', wait.length], ['ens', 'Enseignes', R.length], ['avis', 'Avis', V.length], ['lst', 'Listes', Ls.length]];
-  $('adt').innerHTML = tabs.map(([k, t, n]) => `<button class="chip" type="button" data-adt="${k}" aria-pressed="${AT.tab === k}">${t}<span class="adn${k === 'att' && n ? ' hot' : ''}">${n}</span></button>`).join('');
-  $('adq').placeholder = { att: 'Chercher un resto proposé', ens: 'Chercher une enseigne ou une ville', avis: 'Chercher dans les avis, un pseudo, un resto', lst: 'Chercher une liste ou un pseudo' }[AT.tab];
+  const tabs = [['att', 'À valider', wait.length], ['sig', 'Signalés', flagged.length], ['ens', 'Enseignes', R.length], ['avis', 'Avis', V.length], ['lst', 'Listes', Ls.length]];
+  $('adt').innerHTML = tabs.map(([k, t, n]) => `<button class="chip" type="button" data-adt="${k}" aria-pressed="${AT.tab === k}">${t}<span class="adn${(k === 'att' || k === 'sig') && n ? ' hot' : ''}">${n}</span></button>`).join('');
+  $('adq').placeholder = { att: 'Chercher un resto proposé', sig: 'Chercher dans les avis signalés', ens: 'Chercher une enseigne ou une ville', avis: 'Chercher dans les avis, un pseudo, un resto', lst: 'Chercher une liste ou un pseudo' }[AT.tab];
 
   const q = norm(AT.q), has = (...s) => !q || s.some(x => norm(x).includes(q));
   const cnt = new Map(); for (const x of V) cnt.set(x.resto_id, (cnt.get(x.resto_id) || 0) + 1);
@@ -28,6 +31,9 @@ function renderAdmin(force) {
     const src = AT.tab === 'att' ? wait.sort((a, b) => b.at.localeCompare(a.at)) : [...R].sort((a, b) => (a.st === 'ok') - (b.st === 'ok') || a.nom.localeCompare(b.nom, 'fr'));
     rows = src.filter(r => has(r.nom, r.ville, r.type, ADM.who.get(r.by))).map(r => adResto(r, cnt.get(r.id) || 0));
     empty = AT.tab === 'att' ? 'Rien à valider. Les restos proposés par les membres arriveront ici.' : 'Aucune enseigne ne correspond.';
+  } else if (AT.tab === 'sig') {
+    rows = flagged.filter(x => has(x.txt, x.pseudo, x.cmd, nomOf.get(x.resto_id))).map(x => adRev(x, nomOf.get(x.resto_id), sig.get(x.id)));
+    empty = 'Aucun avis signalé. Quand un membre signale un avis, il arrive ici.';
   } else if (AT.tab === 'avis') {
     rows = [...V].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
       .filter(x => has(x.txt, x.pseudo, x.cmd, nomOf.get(x.resto_id))).map(x => adRev(x, nomOf.get(x.resto_id)));
@@ -49,14 +55,15 @@ function adResto(r, n) {
   const act = r.st === 'attente'
     ? `<button class="cta" type="button" data-ast="${id}" data-to="ok">Valider</button><button class="ghost" type="button" data-aedit="${id}">Modifier</button><button class="x" type="button" data-adel="${id}" data-ask="Refuser : sûr ?">Refuser</button>`
     : `<button class="ghost" type="button" data-aedit="${id}">Modifier</button>${r.st === 'ok' ? `<button class="ghost" type="button" data-ast="${id}" data-to="masque">Masquer</button>` : `<button class="ghost" type="button" data-ast="${id}" data-to="ok">Afficher</button>`}<button class="x" type="button" data-adel="${id}" data-ask="Supprimer : sûr ?">${del}</button>`;
-  return `<div class="adr"><span class="ads" style="--a:${c.a};--b:${c.b}" aria-hidden="true"></span><div class="adm">${name}<span class="small mute">${meta.map(esc).join(' · ')}</span>${Number.isFinite(r.lat) ? `<a class="small" href="https://www.openstreetmap.org/?mlat=${r.lat}&amp;mlon=${r.lon}#map=18/${r.lat}/${r.lon}" target="_blank" rel="noopener">Voir où il est</a>` : ''}</div><span class="adst ${r.st}">${STN[r.st]}</span><div class="act">${act}</div></div>`;
+  return `<div class="adr">${LOGOS.has(r.id) ? logo(r, "ads") : `<span class="ads" style="--a:${c.a};--b:${c.b}" aria-hidden="true"></span>`}<div class="adm">${name}<span class="small mute">${meta.map(esc).join(' · ')}</span>${Number.isFinite(r.lat) ? `<a class="small" href="https://www.openstreetmap.org/?mlat=${r.lat}&amp;mlon=${r.lon}#map=18/${r.lat}/${r.lon}" target="_blank" rel="noopener">Voir où il est</a>` : ''}</div><span class="adst ${r.st}">${STN[r.st]}</span><div class="act">${act}</div></div>`;
 }
 
-function adRev(x, nom) {
+const RAISONS = { insulte: 'insultant', faux: 'faux avis', spam: 'pub ou spam', autre: 'autre' };
+function adRev(x, nom, reps) {
   const M = cleanMedia(x.media), txt = String(x.txt || '');
   const th = M.map(m => { const u = m.k === 'img' ? m.url : m.still || (m.k === 'gif' ? m.url : ''); return u ? `<a href="${esc(m.url)}" target="_blank" rel="noopener" aria-label="Ouvrir le média"><img src="${esc(u)}" alt="" loading="lazy"></a>` : ''; }).join('');
   const meta = [dfmt(okDate(x.date)), x.mode, x.cmd, M.length && plural(M.length, 'média')].filter(Boolean);
-  return `<div class="adr rv0">${sq(+x.note || 0)}<div class="adm"><b>${esc(nom || 'Resto inconnu')} <span class="mute">par ${esc(x.pseudo)}</span></b><span class="small mute">${meta.map(esc).join(' · ')}</span>${txt ? `<p>${esc(txt.length > 280 ? txt.slice(0, 280) + '…' : txt)}</p>` : ''}${th ? `<div class="adth">${th}</div>` : ''}</div><div class="act"><button class="x" type="button" data-adelv="${esc(x.id)}" data-ask="Supprimer : sûr ?">Supprimer</button></div></div>`;
+  return `<div class="adr rv0">${sq(+x.note || 0)}<div class="adm"><b>${esc(nom || 'Resto inconnu')} <span class="mute">par ${esc(x.pseudo)}</span></b><span class="small mute">${meta.map(esc).join(' · ')}</span>${txt ? `<p>${esc(txt.length > 280 ? txt.slice(0, 280) + '…' : txt)}</p>` : ''}${th ? `<div class="adth">${th}</div>` : ''}${reps ? `<span class="adsig">Signalé ${reps.length} fois : ${Object.entries(reps.reduce((o, r) => (o[r.raison] = (o[r.raison] || 0) + 1, o), {})).map(([k, n]) => esc(RAISONS[k] || k) + (n > 1 ? ` (${n})` : '')).join(', ')}</span>` : ''}</div><div class="act">${reps ? `<button class="ghost" type="button" data-aign="${esc(x.id)}">Garder l’avis</button>` : ''}<button class="x" type="button" data-adelv="${esc(x.id)}" data-ask="Supprimer : sûr ?">Supprimer</button></div></div>`;
 }
 
 function adList(x) {
@@ -87,12 +94,13 @@ if (CLOUD) {
   $('aet').innerHTML = TYPES.map(t => `<option>${t}</option>`).join('');
   $('adq').addEventListener('input', () => { AT.q = $('adq').value; AT.n = 60; renderAdmin(); });
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-adt],[data-ast],[data-aedit],[data-adel],[data-adelv],[data-adell],[data-amore]');
+    const t = e.target.closest('[data-adt],[data-ast],[data-aedit],[data-adel],[data-adelv],[data-adell],[data-amore],[data-aign]');
     if (!t || !ADMIN || !ADM) return;
     const d = t.dataset;
     if ('adt' in d) { AT.tab = d.adt; AT.q = ''; AT.n = 60; $('adq').value = ''; renderAdmin(); return; }
     if ('amore' in d) { AT.n += 60; renderAdmin(); return; }
     if ('aedit' in d) { openAE(d.aedit || null); return; }
+    if ('aign' in d) { busy(t); aIgnore(d.aign); return; }
     if ('ast' in d) {
       const r = ADM.restos.find(x => x.id === d.ast); if (!r) return;
       busy(t);

@@ -10,7 +10,11 @@ const SUPA = { url: 'https://yqhqdbynuqfzhjpviwso.supabase.co', key: 'sb_publish
 const CLOUD = !!SUPA.url;
 /* adresse publique des fichiers envoyés : seuls les médias qui commencent par là sont acceptés */
 const SBM = SUPA.url + '/storage/v1/object/public/media/';
-const sb = CLOUD && window.supabase ? window.supabase.createClient(SUPA.url, SUPA.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'graille_auth' } }) : null;
+/* l'adresse de contact affichée dans « Confidentialité et mentions légales » (vide : pas affichée) */
+const CONTACT = '';
+/* retour d'un lien « mot de passe oublié » : on le repère avant que Supabase ne lise l'adresse */
+const RECOV = /(^|[#&])type=recovery(&|$)/.test(location.hash), LINKERR = (/(^|[#&])error_code=([\w-]+)/.exec(location.hash) || [])[2] || '';
+const sb = CLOUD && window.supabase ? window.supabase.createClient(SUPA.url, SUPA.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit', storageKey: 'graille_auth' } }) : null;
 const CKEY = 'graille_c1', MIGK = 'graille_mig';
 const PSEUDO = /^[A-Za-z0-9._-]{2,24}$/;
 let ME = null;
@@ -27,6 +31,7 @@ function cMsg(e) {
   if (/rate limit|too many/i.test(m) || c.startsWith('over_')) return 'Trop d’essais, réessaie dans quelques minutes';
   if (c === '23505') return 'Déjà pris';
   if (c === '42501') return 'pas autorisé';
+  if (c === 'same_password') return 'C’est déjà ton mot de passe actuel';
   if (c === 'format') return 'Format pas accepté (photo JPEG, PNG, WebP, GIF ; vidéo MP4, WebM ou MOV)';
   if (/payload too large|exceeded the maximum/i.test(m)) return 'Fichier trop lourd : 50 Mo max';
   if (e instanceof TypeError || /fetch|network/i.test(m)) return 'pas de connexion internet';
@@ -68,7 +73,10 @@ async function doPull() {
       mid ? cAll(() => sb.from('envies').select('resto_id,created_at').eq('user_id', mid).order('created_at', { ascending: false })) : [],
       mid ? sb.from('admins').select('user_id').eq('user_id', mid).maybeSingle().then(x => !x.error && !!x.data, () => false) : false
     ]);
-    const Pr = AD ? await cAll(() => sb.from('profiles').select('id,pseudo,created_at').order('id')).catch(() => []) : [];
+    const [Pr, Rp] = AD ? await Promise.all([
+      cAll(() => sb.from('profiles').select('id,pseudo,created_at').order('id')).catch(() => []),
+      cAll(() => sb.from('reports').select('review_id,user_id,raison,created_at').order('created_at')).catch(() => [])
+    ]) : [[], []];
     if ((ME?.id || null) !== mid) return false;
     const liked = new Set(K.map(k => k.review_id)), same = S.uid === mid;
     const all = R.map(r => ({ id: r.id, nom: r.nom, type: CATS[r.type] ? r.type : 'Burger', prix: r.prix, ville: r.ville, by: r.created_by, ...(r.lat != null && r.lon != null ? { lat: +r.lat, lon: +r.lon } : {}), ...(r.osm ? { osm: r.osm } : {}), st: ['attente', 'masque'].includes(r.statut) ? r.statut : 'ok', at: r.created_at || '' }));
@@ -76,7 +84,7 @@ async function doPull() {
     const restos = all.filter(r => r.st === 'ok' || (r.st === 'attente' && r.by === mid)).map(({ at, ...r }) => { if (r.st === 'ok') delete r.st; return r; });
     const ids = new Set(restos.map(r => r.id));
     ADMIN = !!AD;
-    ADM = ADMIN ? { restos: all, reviews: V, lists: Ls, members: Pr, who: new Map(Pr.map(p => [p.id, p.pseudo])) } : null;
+    ADM = ADMIN ? { restos: all, reviews: V, lists: Ls, members: Pr, reports: Rp, who: new Map(Pr.map(p => [p.id, p.pseudo])) } : null;
     S = {
       v: 2, uid: mid, restos,
       logs: V.filter(v => ids.has(v.resto_id)).map(v => ({ id: v.id, rid: v.resto_id, user: v.user_id === mid ? 'moi' : other(v.pseudo), note: Math.min(5, Math.max(0, r2(+v.note || 0))), like: !!v.coeur, crit: okCrit(v.crit), tags: (v.tags || []).filter(t => TAGS.includes(t)), mode: MODES.includes(v.mode) ? v.mode : '', cmd: String(v.cmd || ''), prix: Math.max(0, +v.prix || 0), txt: String(v.txt || ''), date: okDate(v.date), media: cleanMedia(v.media), likes: Math.max(0, (v.likes || 0) - (liked.has(v.id) ? 1 : 0)) })),
@@ -151,6 +159,8 @@ function aDelReview(id) {
   const v = ADM.reviews.find(x => x.id === id), files = filesOf(v?.media);
   return aw(async () => { const x = await sb.from('reviews').delete().eq('id', id).select('id'); if (!x.error && x.data?.length) aRm(files); return x.error ? x : x.data?.length ? x : { error: { code: '42501' } }; }, 'Suppression', 'Avis supprimé');
 }
+/* classer les signalements d'un avis sans le supprimer */
+const aIgnore = id => aw(async () => { const x = await sb.from('reports').delete().eq('review_id', id).select('review_id'); return x.error ? x : x.data?.length ? x : { error: { code: '42501' } }; }, 'Signalement', 'Signalement classé : l’avis reste');
 const aDelList = id => aw(async () => { const x = await sb.from('lists').delete().eq('id', id).select('id'); return x.error ? x : x.data?.length ? x : { error: { code: '42501' } }; }, 'Suppression', 'Liste supprimée');
 /* profil : le top 4 et les badges partent tout de suite, le pseudo après une pause de frappe */
 let profT = 0, sentPseudo = null;
@@ -263,6 +273,7 @@ function paintAuth() {
   $('aT').textContent = up ? 'Rejoins Graille' : 'Content de te revoir';
   $('apl').hidden = !up; $('apseudo').required = up;
   $('apass').autocomplete = up ? 'new-password' : 'current-password';
+  $('aforgot').hidden = up;
   $('ago').textContent = up ? 'Créer mon compte' : 'Me connecter';
   document.querySelectorAll('[data-amode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.amode === AM));
   $('aerr').textContent = '';
@@ -303,10 +314,10 @@ function paintAcct() {
   const b = $('accb'), lg = legacy(), mig = ME && lg && (() => { try { return localStorage.getItem(MIGK) !== ME.id; } catch (e) { return true; } })();
   b.innerHTML = ME ? av(S.me.pseudo, 'sm') : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
   b.setAttribute('aria-label', ME ? `Ton compte, ${S.me.pseudo}` : 'Se connecter'); b.title = ME ? S.me.pseudo : 'Se connecter';
-  const wait = ADMIN ? ADM.restos.filter(r => r.st === 'attente').length : 0;
+  const wait = ADMIN ? ADM.restos.filter(r => r.st === 'attente').length + new Set((ADM.reports || []).map(x => x.review_id)).size : 0;
   const adm = ADMIN ? `<a class="ghost adg" href="#admin">Espace admin${wait ? ` <span class="adn">${wait}</span>` : ''}</a>` : '';
   $('pacct').innerHTML = ME
-    ? `<div><b>Connecté${ADMIN ? ' · admin' : ''}</b><span class="mute small">${esc(ME.email || '')}</span></div><div class="act">${mig ? `<button class="cta" data-migrate>Ajouter mes ${plural(lg.n, 'avis')} de cet appareil</button>` : ''}${adm}<button class="ghost" data-logout>Se déconnecter</button></div>`
+    ? `<div><b>Connecté${ADMIN ? ' · admin' : ''}</b><span class="mute small">${esc(ME.email || '')}</span></div><div class="act">${mig ? `<button class="cta" data-migrate>Ajouter mes ${plural(lg.n, 'avis')} de cet appareil</button>` : ''}${adm}<button class="ghost" data-logout>Se déconnecter</button><button class="x" data-delacct>Supprimer mon compte</button></div>`
     : `<div><b>Pas encore de compte</b><span class="mute small">Crée ton compte pour noter, liker et retrouver tes avis partout. Lire reste ouvert à tous.</span></div><div class="act"><button class="cta" data-auth="up">Créer un compte</button><button class="ghost" data-auth="in">Se connecter</button></div>`;
   $('pseudo').disabled = !ME;
   document.querySelectorAll('#top4 select').forEach(s => { s.disabled = !ME; });
@@ -325,6 +336,10 @@ async function cStart() {
   if (!sb) { setTimeout(() => toast('Hors ligne : tu vois la dernière version gardée'), 900); return; }
   try { const { data } = await sb.auth.getSession(); const u = data.session?.user; ME = u ? { id: u.id, email: u.email } : null; } catch (e) { ME = null; }
   if (ME) sentPseudo = S.uid === ME.id ? S.me.pseudo : null;
+  /* lien « mot de passe oublié » : on nettoie l'adresse, puis on demande le nouveau mot de passe */
+  if (RECOV || LINKERR || /access_token=/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search + (RECOV && ME ? '#profil' : '#accueil')); route(); }
+  if (RECOV && ME) setTimeout(() => { $('dPw').showModal(); setTimeout(() => $('pwn').focus(), 60); }, 500);
+  else if (LINKERR) setTimeout(() => toast(LINKERR === 'otp_expired' ? 'Ce lien a expiré : redemande un e-mail « Mot de passe oublié »' : 'Ce lien ne marche plus : redemande un e-mail'), 700);
   sb.auth.onAuthStateChange((ev, session) => {
     const u = session?.user || null;
     if ((u?.id || null) === (ME?.id || null)) return;
@@ -343,4 +358,88 @@ async function cStart() {
   });
   await cPull();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastPull > 60000) cPull(); });
+}
+
+/* ---------- mot de passe oublié ---------- */
+async function cForgot() {
+  if (!sb) return;
+  const email = $('aemail').value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) { $('aerr').textContent = 'Écris ton e-mail au-dessus, puis reclique sur « Mot de passe oublié ? »'; $('aemail').focus(); return; }
+  $('aforgot').disabled = true;
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }).catch(e => ({ error: e }));
+  $('aforgot').disabled = false;
+  if (error) { $('aerr').textContent = cMsg(error); return; }
+  $('aerr').textContent = '';
+  toast('Si un compte existe avec cet e-mail, un lien vient de partir. Regarde aussi dans les spams.');
+}
+async function cNewPassword(e) {
+  e.preventDefault();
+  const p = $('pwn').value;
+  if (p.length < 6) { $('pwerr').textContent = 'Mot de passe : 6 caractères minimum'; return; }
+  $('pwgo').disabled = true; $('pwerr').textContent = '';
+  const { error } = await sb.auth.updateUser({ password: p }).catch(x => ({ error: x }));
+  $('pwgo').disabled = false;
+  if (error) { $('pwerr').textContent = cMsg(error); return; }
+  $('fPw').reset(); $('dPw').close(); toast('Mot de passe changé');
+}
+
+/* ---------- signaler un avis ---------- */
+let repId = null;
+function openReport(id) {
+  if (needAuth('Connecte-toi pour signaler un avis', () => openReport(id))) return;
+  repId = id; $('fRep').reset(); $('dRp').showModal();
+}
+async function cReport(e) {
+  e.preventDefault();
+  const raison = new FormData($('fRep')).get('rr'); if (!raison || !repId) return;
+  $('rpgo').disabled = true;
+  const { error } = await sb.from('reports').insert({ review_id: repId, raison }).then(x => x, x => ({ error: x }));
+  $('rpgo').disabled = false; $('dRp').close();
+  if (error?.code === '23505') toast('Tu as déjà signalé cet avis');
+  else if (error) toast(`Signalement pas envoyé : ${cMsg(error)}`);
+  else { toast('Merci, l’admin va regarder cet avis'); if (ADMIN) cPull(); }
+}
+
+/* ---------- supprimer son compte ---------- */
+function openDelAcct() { if (!ME) return; $('fDelA').reset(); $('xerr').textContent = ''; $('dX').showModal(); }
+async function cDeleteAccount(e) {
+  e.preventDefault();
+  if (!sb || !ME) return;
+  if ($('xconf').value.trim().toUpperCase() !== 'SUPPRIMER') { $('xerr').textContent = 'Écris SUPPRIMER pour confirmer'; $('xconf').focus(); return; }
+  $('xgo').disabled = true; $('xerr').textContent = '';
+  try {
+    await CQ.catch(() => {});
+    /* d'abord les photos et vidéos, puis le compte : la base efface tout le reste avec lui */
+    const { data: files, error: le } = await sb.storage.from('media').list(ME.id, { limit: 1000 });
+    if (le) throw le;
+    if (files?.length) { const { error: re } = await sb.storage.from('media').remove(files.map(f => `${ME.id}/${f.name}`)); if (re) throw re; }
+    const { error } = await sb.rpc('delete_my_account');
+    if (error) throw error;
+    await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+    try { localStorage.removeItem(MIGK); } catch (x) {}
+    $('dX').close(); toast('Ton compte a été supprimé. À bientôt sur Graille.');
+  } catch (x) { $('xerr').textContent = `Suppression impossible : ${cMsg(x)}`; }
+  finally { $('xgo').disabled = false; }
+}
+
+/* ---------- confidentialité et mentions légales ---------- */
+function openLegal() {
+  $('jC').innerHTML = CONTACT ? `<b>Contact</b> : <a href="mailto:${esc(CONTACT)}">${esc(CONTACT)}</a>` : 'Tu gères toi-même tes données : export et suppression du compte sont dans ton profil, sans délai.';
+  $('dJ').showModal(); $('dJ').scrollTop = 0;
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-report],[data-legal],[data-delacct],[data-forgot]'); if (!t) return;
+  const d = t.dataset;
+  if ('legal' in d) openLegal();
+  else if ('report' in d) openReport(d.report);
+  else if ('delacct' in d) openDelAcct();
+  else if ('forgot' in d) cForgot();
+});
+/* (app.js n'est pas encore chargé ici : pas de $ au premier passage) */
+if (CLOUD) {
+  const g = id => document.getElementById(id);
+  g('fRep').addEventListener('submit', cReport);
+  g('fDelA').addEventListener('submit', cDeleteAccount);
+  g('fPw').addEventListener('submit', cNewPassword);
 }

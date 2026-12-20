@@ -12,6 +12,20 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Graille">
 <meta name="description" content="Le Letterboxd du fast food : note tes restos, chaque note devient une sauce.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Graille">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://yanis004.github.io/graille/">
+<meta property="og:title" content="Graille, le Letterboxd du fast food">
+<meta property="og:description" content="Note tes fast foods au demi point près. Chaque note devient une sauce, de la mayo à la harissa.">
+<meta property="og:image" content="https://yanis004.github.io/graille/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Graille : chaque graille a sa couleur, de la mayo à la harissa">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Graille, le Letterboxd du fast food">
+<meta name="twitter:description" content="Note tes fast foods au demi point près. Chaque note devient une sauce.">
+<meta name="twitter:image" content="https://yanis004.github.io/graille/og.png">
 <script>try{var t=localStorage.getItem('graille_theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -218,7 +232,7 @@
     </div>
     <div><h4>Naviguer</h4><ul class="fl"><li><a href="#accueil">Accueil</a></li><li><a href="#explorer">Explorer</a></li><li><a href="#journal">Mon journal</a></li><li><a href="#listes">Listes</a></li><li><a href="#profil">Profil</a></li></ul></div>
     <div><h4>Jouer</h4><ul class="fl"><li><button type="button" data-roll>La machine à graille</button></li><li><button type="button" data-duel>Le duel</button></li><li><button type="button" data-wrap id="fwrap">Ta graille de l’année</button></li><li><button type="button" data-potf>Pioche une sauce</button></li><li><button type="button" data-soiree>Mode soirée</button></li><li><button type="button" data-dex>Le Graillédex</button></li></ul></div>
-    <div class="fset"><h4>Réglages</h4><ul class="fl"><li><button type="button" data-thm>Passer en mode harissa</button></li><li><button type="button" data-export>Exporter mes données</button></li><li><button type="button" data-import>Importer des données</button></li><li class="inst" hidden><button type="button" data-install>Installer l’app</button></li><li class="kbonly"><button type="button" data-pal>Raccourcis <kbd>Ctrl K</kbd> <kbd>N</kbd> <kbd>/</kbd></button></li></ul></div>
+    <div class="fset"><h4>Réglages</h4><ul class="fl"><li><button type="button" data-thm>Passer en mode harissa</button></li><li><button type="button" data-export>Exporter mes données</button></li><li><button type="button" data-import>Importer des données</button></li><li class="inst" hidden><button type="button" data-install>Installer l’app</button></li><li><button type="button" data-legal>Confidentialité et mentions légales</button></li><li class="kbonly"><button type="button" data-pal>Raccourcis <kbd>Ctrl K</kbd> <kbd>N</kbd> <kbd>/</kbd></button></li></ul></div>
   </div>
   <div class="wrap fbot"><p id="fnote">Prototype. Enseignes réelles, avis de la communauté d’exemple. Tes notes, listes et favoris restent dans ton navigateur.</p><button class="ftop" type="button" data-gotop>Haut de page ↑</button></div>
 </footer>
@@ -285,10 +299,67 @@
     <label>E-mail<input id="aemail" type="email" required maxlength="200" autocomplete="username email" placeholder="toi@exemple.fr" spellcheck="false" autocapitalize="off"></label>
     <label>Mot de passe<input id="apass" type="password" required minlength="6" maxlength="72" autocomplete="new-password" placeholder="6 caractères minimum"></label>
     <p class="aerr" id="aerr" role="alert"></p>
-    <div class="act"><button class="cta" type="submit" id="ago">Créer mon compte</button></div>
-    <p class="small mute">Ton pseudo et tes avis sont publics. Ton e-mail reste privé.</p>
+    <div class="act"><button class="cta" type="submit" id="ago">Créer mon compte</button><button class="tl small" type="button" id="aforgot" data-forgot hidden>Mot de passe oublié ?</button></div>
+    <p class="small mute">Ton pseudo et tes avis sont publics. Ton e-mail reste privé. <button class="tl" type="button" data-legal>Confidentialité</button></p>
   </form>
 </div></dialog>
+<dialog id="dRp" class="sm" aria-labelledby="rpT"><div class="dh"><h3 id="rpT">Signaler cet avis</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db">
+  <form id="fRep">
+    <p class="mute small">L’admin le verra et décidera s’il doit être retiré. L’auteur ne sait pas qui l’a signalé.</p>
+    <fieldset class="seg"><legend>Pourquoi ?</legend>
+      <label><input type="radio" name="rr" value="insulte" required><span>Insultant ou haineux</span></label>
+      <label><input type="radio" name="rr" value="faux"><span>Faux avis</span></label>
+      <label><input type="radio" name="rr" value="spam"><span>Pub ou spam</span></label>
+      <label><input type="radio" name="rr" value="autre"><span>Autre</span></label>
+    </fieldset>
+    <div class="act"><button class="cta" type="submit" id="rpgo">Signaler</button></div>
+  </form>
+</div></dialog>
+
+<dialog id="dX" class="sm" aria-labelledby="xT"><div class="dh"><h3 id="xT">Supprimer mon compte</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db">
+  <form id="fDelA">
+    <p>Ton compte, tes avis, tes photos, tes listes, tes j’aime et tes envies seront effacés pour de bon. Les restos que tu as ajoutés restent sur Graille, sans ton nom.</p>
+    <p class="mute small">Tu peux d’abord exporter une copie de tes avis depuis ton profil.</p>
+    <label>Pour confirmer, écris SUPPRIMER<input id="xconf" autocomplete="off" spellcheck="false" autocapitalize="characters"></label>
+    <p class="aerr" id="xerr" role="alert"></p>
+    <div class="act"><button class="cta danger" type="submit" id="xgo">Supprimer définitivement</button></div>
+  </form>
+</div></dialog>
+
+<dialog id="dPw" class="sm" aria-labelledby="pwT"><div class="dh"><h3 id="pwT">Nouveau mot de passe</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db">
+  <form id="fPw">
+    <p class="mute small">Choisis ton nouveau mot de passe. Tu restes connecté.</p>
+    <label>Nouveau mot de passe<input id="pwn" type="password" required minlength="6" maxlength="72" autocomplete="new-password" placeholder="6 caractères minimum"></label>
+    <p class="aerr" id="pwerr" role="alert"></p>
+    <div class="act"><button class="cta" type="submit" id="pwgo">Enregistrer</button></div>
+  </form>
+</div></dialog>
+
+<dialog id="dJ" class="legal" aria-labelledby="jT"><div class="dh"><h3 id="jT">Confidentialité et mentions légales</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db" id="jB">
+  <h4>Ce que Graille garde</h4>
+  <ul>
+    <li><b>Ton compte</b> : ton e-mail et ton mot de passe (chiffré, jamais lisible, même par l’admin), et ton pseudo.</li>
+    <li><b>Ce que tu publies</b> : tes avis, photos, GIF, vidéos, listes, j’aime, top 4 et badges. Ils sont publics, sous ton pseudo.</li>
+    <li><b>Tes envies</b> (« À graille ») : visibles par toi seul.</li>
+    <li><b>Tes signalements</b> : vus seulement par l’admin, jamais par l’auteur de l’avis.</li>
+  </ul>
+  <p>Tout ça sert uniquement à faire marcher ton compte et à afficher les avis. Pas de pub, pas de revente, pas de traceur, pas de statistiques de visite.</p>
+  <h4>Dans ton navigateur</h4>
+  <p>Graille garde sur ton appareil ta session de connexion, ton thème, ton brouillon d’avis et une copie des derniers avis pour marcher sans réseau. Ce ne sont pas des cookies de pistage : rien n’est partagé.</p>
+  <h4>Qui héberge quoi</h4>
+  <ul>
+    <li><b>Le site</b> : GitHub Pages, GitHub Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</li>
+    <li><b>Les comptes, avis et photos</b> : Supabase Inc., 970 Toa Payoh North #07-04, Singapour 318992.</li>
+    <li><b>Services appelés par ton navigateur</b> : Google Fonts (les polices), GIPHY (quand tu cherches un GIF), OpenStreetMap et Overpass (la carte). Ils voient ton adresse IP, comme pour tout site.</li>
+  </ul>
+  <h4>Tes droits</h4>
+  <p>Tu peux corriger ton pseudo et tes avis, <b>exporter</b> tes avis (Profil, « Exporter ») et <b>supprimer ton compte</b> à tout moment (Profil, « Supprimer mon compte ») : tout est effacé. Tu peux aussi saisir la <a href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noopener">CNIL</a>.</p>
+  <p id="jC"></p>
+  <h4>Avis et logos</h4>
+  <p>Les avis sont écrits par les membres et n’engagent qu’eux. Un avis insultant, faux ou publicitaire peut être signalé et retiré. Les noms et logos des enseignes appartiennent à leurs propriétaires et servent seulement à les reconnaître : Graille n’est lié à aucune enseigne, ni à Uber Eats ou Deliveroo.</p>
+  <p class="mute small">Graille est un site personnel et non commercial.</p>
+</div></dialog>
+
 <dialog id="dS" class="sm" aria-labelledby="sT"><div class="dh"><h3 id="sT">Ajouter un spot</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db">
   <form id="fSpot">
     <label>Nom du resto<input id="an" required placeholder="Le snack en bas de chez toi" autocomplete="off"></label>

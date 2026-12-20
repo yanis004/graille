@@ -345,6 +345,48 @@ on conflict (id) do nothing;
 
 
 -- ---------------------------------------------------------------------
+--  Signalements : un membre signale l'avis d'un autre, l'admin tranche
+-- ---------------------------------------------------------------------
+create table if not exists public.reports (
+  review_id   text not null references public.reviews (id) on delete cascade,
+  user_id     uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  raison      text not null check (raison in ('insulte', 'faux', 'spam', 'autre')),
+  created_at  timestamptz not null default now(),
+  primary key (review_id, user_id)
+);
+alter table public.reports enable row level security;
+-- on signale une fois chaque avis, jamais le sien
+drop policy if exists "je signale un avis" on public.reports;
+create policy "je signale un avis" on public.reports for insert to authenticated
+  with check (user_id = (select auth.uid())
+              and exists (select 1 from public.reviews v where v.id = review_id and v.user_id <> (select auth.uid())));
+-- chacun voit ses signalements ; l'admin les voit tous
+drop policy if exists "je vois mes signalements" on public.reports;
+create policy "je vois mes signalements" on public.reports for select to authenticated
+  using (user_id = (select auth.uid()) or (select public.is_admin()));
+-- l'admin les classe (ou les efface en supprimant l'avis)
+drop policy if exists "l'admin classe les signalements" on public.reports;
+create policy "l'admin classe les signalements" on public.reports for delete to authenticated
+  using ((select public.is_admin()));
+
+
+-- ---------------------------------------------------------------------
+--  Supprimer son compte depuis le site : tout part avec lui
+--  (avis, listes, j'aime, envies, signalements ; ses restos restent, sans auteur).
+--  Les photos sont effacées par le site juste avant.
+-- ---------------------------------------------------------------------
+create or replace function public.delete_my_account()
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then
+    raise exception 'pas connecté';
+  end if;
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke execute on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+
+-- ---------------------------------------------------------------------
 --  Devenir admin : crée d'abord ton compte sur le site, puis remplace
 --  TON_PSEUDO par ton pseudo, enlève les deux tirets et lance cette ligne seule.
 --  (Pour retirer un admin : delete from public.admins where user_id = ...)

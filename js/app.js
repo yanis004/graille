@@ -160,23 +160,26 @@ const who = l => l.user === 'moi' ? S.me.pseudo : l.user;
 const colOf = id => sauce(avg(id))?.c || 'var(--line)';
 
 /* ---------- briques ---------- */
+/* les logos des enseignes de départ (dossier logos/) : ils restent la propriété de leurs marques */
+const LOGOS = new Set(['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r10', 'r11', 'r12', 'r13', 'r14', 'r15', 'r16']);
+const logo = (r, cls = '') => r && LOGOS.has(r.id) ? `<img class="lgo ${cls}" src="logos/${r.id}.webp" alt="" width="128" height="128" loading="lazy" decoding="async" draggable="false">` : '';
 function sw(r, tag = 'button', cls = '') {
   const a = avg(r.id), s = sauce(a), c = cat(r);
   const at = tag === 'button' ? ` data-r="${esc(r.id)}" aria-label="${esc(r.nom)}, ${s ? fmt(a) + ' sur 5, ' + s.n : 'pas encore noté'}"` : ' aria-hidden="true"';
-  return `<${tag} class="sw ${cls}${s ? '' : ' nn'}"${at} style="--s:${s ? s.c : 'var(--line)'};--si:${s ? ink(s.c) : 'var(--mute)'}${s ? '' : `;--ca:${c.a};--cb:${c.b}`}"><span class="c"><b${cls === 'big' ? ` data-cu="${a}" data-dec="1"` : ''}>${fmt(a)}</b><i>${s ? `${s.n} · ${s.s}` : 'Pas encore noté'}</i></span><span class="l"><strong>${esc(r.nom)}</strong><em><span class="cd" style="--a:${c.a};--b:${c.b}"></span>${esc(r.type)} · ${esc(r.prix || '€')} · ${logsOf(r.id).length} avis</em></span></${tag}>`;
+  return `<${tag} class="sw ${cls}${s ? '' : ' nn'}"${at} style="--s:${s ? s.c : 'var(--line)'};--si:${s ? ink(s.c) : 'var(--mute)'}${s ? '' : `;--ca:${c.a};--cb:${c.b}`}"><span class="c">${logo(r)}<b${cls === 'big' ? ` data-cu="${a}" data-dec="1"` : ''}>${fmt(a)}</b><i>${s ? `${s.n} · ${s.s}` : 'Pas encore noté'}</i></span><span class="l"><strong>${esc(r.nom)}</strong><em><span class="cd" style="--a:${c.a};--b:${c.b}"></span>${esc(r.type)} · ${esc(r.prix || '€')} · ${logsOf(r.id).length} avis</em></span></${tag}>`;
 }
 const card = (r, named) => `<div class="pc"${named ? ` style="view-transition-name:g-${r.id.replace(/[^\w-]/g, '')}"` : ''}>${sw(r)}</div>`;
 function rev(l, withResto) {
   const r = resto(l.rid); if (!r) return '';
   const name = who(l), liked = S.liked.includes(l.id), n = (l.likes || 0) + (liked ? 1 : 0), s = sauce(l.note);
   return `<article class="rv">${sq(l.note)}<div>
-    <div class="rvh">${withResto ? `<button class="tl" data-r="${esc(r.id)}">${esc(r.nom)}</button><span class="mute">par</span>` : ''}${av(name)}<b>${esc(name)}</b><span class="mute small">· ${dfmt(l.date)}${l.mode ? ' · ' + esc(l.mode) : ''}</span></div>
+    <div class="rvh">${withResto ? `<button class="tl" data-r="${esc(r.id)}">${logo(r, 'xs')}${esc(r.nom)}</button><span class="mute">par</span>` : ''}${av(name)}<b>${esc(name)}</b><span class="mute small">· ${dfmt(l.date)}${l.mode ? ' · ' + esc(l.mode) : ''}</span></div>
     <div class="rvm"><span class="st">${stars(l.note)}</span>${s ? `<span class="small mute">${s.n}</span>` : ''}${l.like ? '<span class="hrt" title="Coup de cœur">♥</span>' : ''}</div>
     ${l.cmd ? `<div class="small mute">${esc(l.cmd)}${l.prix ? ' · ' + eur(l.prix) : ''}</div>` : ''}
     ${l.txt ? `<p>${esc(l.txt)}</p>` : ''}
     ${mediaGrid(l, s)}
     ${l.tags?.length ? `<div class="tg">${l.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
-    <div class="rva"><button class="lk" data-like="${esc(l.id)}" aria-pressed="${liked}" aria-label="J’aime cette critique">♥ ${n}</button>${l.user === 'moi' ? `<button class="lk shr" data-share="${esc(l.id)}" aria-label="Partager cet avis en image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Partager</button>` : ''}</div></div></article>`;
+    <div class="rva"><button class="lk" data-like="${esc(l.id)}" aria-pressed="${liked}" aria-label="J’aime cette critique">♥ ${n}</button>${l.user === 'moi' ? `<button class="lk shr" data-share="${esc(l.id)}" aria-label="Partager cet avis en image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Partager</button>` : CLOUD ? `<button class="lk rep" data-report="${esc(l.id)}" aria-label="Signaler cet avis" title="Signaler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4.5M5 4.5h11l-2 4 2 4H5"/></svg></button>` : ''}</div></div></article>`;
 }
 function listCard(x) {
   const rs = x.items.map(resto).filter(Boolean), own = x.owner === 'moi' ? S.me.pseudo : x.owner, k = Math.min(5, rs.length);
@@ -1600,7 +1603,8 @@ const RH = 64, CYC = 8;
 const REELS = [
   { t: 'Type', items: TYPES, html: v => `<span class="cd" style="--a:${CATS[v].a};--b:${CATS[v].b}"></span>${v}` },
   { t: 'Budget', items: ['€', '€€', '€€€'], html: v => `<b class="eu">${v}</b>` },
-  { t: 'Sauce', items: [0, 1, 2, 3, 4], html: i => `<span class="q" style="--s:${SAUCES[i].c}"></span>${SAUCES[i].n}` }
+  /* 5 : pas encore noté, la machine peut aussi te faire découvrir un resto */
+  { t: 'Sauce', items: [0, 1, 2, 3, 4, 5], html: i => i === 5 ? '<span class="q new" style="--s:transparent"></span>À découvrir' : `<span class="q" style="--s:${SAUCES[i].c}"></span>${SAUCES[i].n}` }
 ];
 const SM = { lock: [false, false, false], pos: REELS.map(R => R.items.length), spinning: false, last: null, jack: false };
 const reelY = p => -(p - 1) * RH; /* la case p au centre d'une fenêtre de 3 cases */
@@ -1613,18 +1617,18 @@ function buildReels() {
 }
 /* la sauce du dernier tirage remplit la machine : un fond de mayo, jusqu'à plein de harissa */
 const LVL = [.18, .3, .42, .56, .74];
-function fillMach(k) { const m = $('mach'); m.style.setProperty('--lq', SAUCES[k].c); m.style.setProperty('--lv', LVL[k]); }
+function fillMach(k) { const m = $('mach'); m.style.setProperty('--lq', SAUCES[k] ? SAUCES[k].c : '#d9c9a8'); m.style.setProperty('--lv', LVL[k] ?? .12); }
 function drawSres() {
   const r = SM.last && resto(SM.last); if (!r) return;
   const env = S.envies.includes(r.id), s = sauce(avg(r.id)), c = CATS[r.type] || { a: '#ccc', b: '#999' };
-  const combo = `<div class="scombo"><span><span class="cd" style="--a:${c.a};--b:${c.b}"></span>${esc(r.type)}</span><span>${esc(r.prix)}</span>${s ? `<span><i class="q" style="--s:${s.c}"></i>${s.n}</span>` : ''}</div>`;
+  const combo = `<div class="scombo"><span><span class="cd" style="--a:${c.a};--b:${c.b}"></span>${esc(r.type)}</span><span>${esc(r.prix)}</span>${s ? `<span><i class="q" style="--s:${s.c}"></i>${s.n}</span>` : '<span><i class="q new"></i>À découvrir</span>'}</div>`;
   $('sres').innerHTML = `${SM.jack ? '<div class="jp">Jackpot harissa</div>' : '<div class="sk">La machine a parlé</div>'}${combo}<div class="sout"><div class="pc">${sw(r)}</div><div class="act"><button class="cta" data-log="${esc(r.id)}">J’y vais, je note</button><button class="ghost" data-envie="${esc(r.id)}" aria-pressed="${env}">${env ? '✓ À graille' : '+ À graille'}</button></div></div>`;
 }
 function rollMachine() {
   if (SM.spinning) return;
-  const vals = r => [r.type, r.prix, SAUCES.indexOf(sauce(avg(r.id)))];
+  const vals = r => { const k = SAUCES.indexOf(sauce(avg(r.id))); return [r.type, r.prix, k < 0 ? 5 : k]; };
   const cur = REELS.map((R, i) => R.items[SM.pos[i] % R.items.length]);
-  const pool = S.restos.filter(r => sauce(avg(r.id)) && vals(r).every((v, i) => !SM.lock[i] || v === cur[i]));
+  const pool = S.restos.filter(r => vals(r).every((v, i) => !SM.lock[i] || v === cur[i]));
   if (!pool.length) {
     $('sres').innerHTML = '<p class="mute">Aucun resto pour ce combo. Débloque un rouleau et retente.</p>';
     if (!RM.matches) $('reels').animate([{ transform: 'none' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 300 });
@@ -1653,7 +1657,7 @@ function rollMachine() {
     $('pull').textContent = 'Relancer'; $('pull').removeAttribute('aria-disabled');
     const [x, y] = centerOf($('reels'));
     if (SM.jack) burst(x, y, { colors: [SAUCES[4].c, SAUCES[3].c, ...SEEDS], shape: 'seed', n: 40, spread: 200 });
-    else burst(x, y, { colors: [SAUCES[target[2]].c], n: 12, spread: 90 });
+    else burst(x, y, { colors: [SAUCES[target[2]]?.c || '#d9c9a8', ...(SAUCES[target[2]] ? [] : SEEDS)], n: 12, spread: 90 });
   });
 }
 /* le levier : un clic le tire tout seul ; on peut aussi attraper la bille et la descendre */

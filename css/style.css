@@ -1177,8 +1177,8 @@ dialog.pv{width:min(520px,calc(100% - 20px))}
   #adq{max-width:none}
   #v-admin .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px}
   #v-admin .stats b{font-size:22px}
-  .adt{width:100%;display:grid;grid-template-columns:1fr 1fr;border-radius:24px}
-  .adt .chip{justify-content:center}
+  .adt{width:100%;flex-wrap:wrap;overflow:visible;border-radius:24px}
+  .adt .chip{justify-content:center;flex:1 1 auto}
   .adn{min-width:20px;height:20px;padding:0 5px;font-size:11px}
 }
 
@@ -1308,3 +1308,31 @@ header .wrap{position:relative}
 .rv:hover .sq{transform:rotate(-4deg) scale(1.06)}
 .chip:active,.ghost:active{transform:scale(.95)}
 .fday[hidden]{display:none}
+.q.new{border:1.5px dashed var(--mute);box-shadow:none;box-sizing:border-box}
+
+/* ---- logos des enseignes ---- */
+.sw .c{position:relative}
+.lgo{display:block;object-fit:cover;background:#fff;flex:none;user-select:none}
+.sw .lgo{position:absolute;top:10px;left:10px;width:clamp(30px,22%,40px);height:auto;aspect-ratio:1;border-radius:11px;box-shadow:0 0 0 1px #0000001a,0 6px 14px -6px #0007;transition:transform .45s var(--spring)}
+.sw.big .lgo{top:14px;left:14px;width:64px;border-radius:16px}
+button.sw:hover .lgo{transform:rotate(-6deg) scale(1.06)}
+.lgo.xs{display:inline-block;width:20px;height:20px;border-radius:6px;vertical-align:-4px;margin-right:6px;box-shadow:0 0 0 1px var(--ring)}
+img.ads{width:40px;height:40px;border-radius:12px;box-shadow:0 0 0 1px var(--ring)}
+
+/* ---- signaler, supprimer son compte, mentions légales ---- */
+.lk.rep{margin-left:auto;color:var(--mute);opacity:.55;transition:opacity .2s,color .2s}
+.lk.rep:hover,.lk.rep:focus-visible{opacity:1;color:#d7261e}
+.lk.rep svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.cta.danger{background-color:#c62018;color:#fff}
+#fRep .seg{flex-direction:column;align-items:stretch}
+#fRep .seg span{width:100%}
+.auth .act{align-items:center;justify-content:space-between;flex-wrap:wrap}
+#aforgot{color:var(--mute);font-weight:500}
+.adsig{justify-self:start;margin-top:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:light-dark(#d7261e1a,#ff6b5a26);color:light-dark(#a3141b,#ffb3a8)}
+dialog.legal{max-width:680px}
+.legal .db{line-height:1.6}
+.legal h4{margin:22px 0 6px}
+.legal h4:first-child{margin-top:0}
+.legal ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.legal p{margin:8px 0}
+.legal a{color:inherit}
