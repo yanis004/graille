@@ -26,6 +26,7 @@ graille-vscode/
 ├── css/vendor/leaflet.css styles de la carte (Leaflet 1.9.4)
 ├── js/app.js              toute la logique
 ├── js/cloud.js            la partie en ligne : comptes, avis partagés, médias (Supabase)
+├── js/social.js           le côté social : profils publics, abonnements, commentaires, notifications, classement
 ├── js/admin.js            l’espace admin (page #admin, réservée aux comptes admin)
 ├── js/glass.js            le verre liquide (réfraction des bords) et les cartes qui s’inclinent
 ├── js/vendor/supabase.js  la bibliothèque officielle Supabase 2.120.1
@@ -92,6 +93,12 @@ Le site est branché sur un projet Supabase (adresse et clé publique en haut de
 * **Signaler un avis** (`openReport()`, table `reports`) : drapeau sur les avis des autres, l’auteur ne voit pas qui l’a signalé. L’admin les retrouve dans l’onglet « Signalés ».
 * **Supprimer son compte** (profil, `cDeleteAccount()`) : efface les photos et vidéos, puis le compte via la fonction `delete_my_account()` ; la base supprime le reste avec lui.
 * **Confidentialité et mentions légales** : fenêtre `#dJ` (lien dans le pied de page). L’adresse de contact se règle avec `CONTACT` en haut de `js/cloud.js`.
+* **Profils publics** (`openUser()`) : un clic sur un pseudo ouvre son profil (stats, top 4, badges, critiques, listes).
+* **Abonnements** (table `follows`, `toggleFollow()`) : bouton Suivre sur les profils et dans le classement ; l’accueil peut n’afficher que « Mes abonnements ».
+* **Commentaires** (table `comments`, `openCmts()`) : sous chaque avis. L’auteur du commentaire, l’auteur de l’avis et l’admin peuvent l’effacer.
+* **Notifications** (`notifs()`, la cloche) : calculées dans le navigateur à partir des j’aime, commentaires et abonnements. Ce qui a été vu est gardé dans le navigateur (clé `graille_nseen`). Le site relit la base toutes les 3 minutes.
+* **Les grailleurs du mois** (`renderLeaders()`) : les 5 membres qui ont le plus noté ces 30 derniers jours.
+* **Liens à partager** (`shareLink()`, `deepLink()`) : `#u/pseudo`, `#r/id-du-resto`, `#l/id-de-liste`, `#c/id-de-l-avis` ouvrent directement la bonne fenêtre.
 * Le duel et la machine restent personnels, dans le navigateur. Les restos sans note sortent de la machine avec la sauce « À découvrir ».
 * **Espace admin** (`#admin`, lien dans le profil) : ajouter, modifier, masquer ou supprimer une enseigne ; valider ou refuser les restos proposés par les membres (ils restent « en attente », visibles par leur auteur seul, jusque-là) ; supprimer un avis ou une liste. Pour devenir admin : crée ton compte sur le site, puis lance dans le SQL Editor la dernière ligne de `supabase/schema.sql` avec ton pseudo. La base refuse ces actions à tout autre compte.
 
@@ -104,11 +111,10 @@ Geist (texte et titres), Unbounded (logo et grands chiffres), Geist Mono (ticket
 * Les notes que tu as faites dans l'aperçu Claude ne sont pas transférées : le `localStorage` est propre à chaque adresse. Le site repart des données d'exemple.
 * Pour remettre les données d'exemple à zéro : console du navigateur, `localStorage.removeItem('graille_v2')`, puis recharge.
 * Si l'appareil est réglé sur « réduire les animations », les animations sont coupées. Avec « réduire la transparence », l'effet verre devient opaque.
-* Après une modification du site déjà installé en appli, change le numéro de `V` en haut de `sw.js` (`graille-v7` → `graille-v8`) pour que les anciens fichiers en cache soient remplacés.
+* Après une modification du site déjà installé en appli, change le numéro de `V` en haut de `sw.js` (`graille-v8` → `graille-v9`) pour que les anciens fichiers en cache soient remplacés.
 * Les serveurs Overpass sont gratuits et parfois saturés : si la carte dit « OpenStreetMap ne répond pas », le bouton Réessayer relance la recherche.
 * Données de la carte © les contributeurs OpenStreetMap. Pour un site très fréquenté, il faudra un fournisseur de tuiles dédié (MapTiler, Stadia...) au lieu des tuiles d'OpenStreetMap.
 
 ## Prochaines étapes possibles
 
-* Pages profil publiques avec abonnés.
 * Logo pour Black & White Burger (`r18`) et pour les enseignes ajoutées depuis l’admin.

@@ -162,7 +162,8 @@ const colOf = id => sauce(avg(id))?.c || 'var(--line)';
 /* ---------- briques ---------- */
 /* les logos des enseignes de départ (dossier logos/) : ils restent la propriété de leurs marques */
 const LOGOS = new Set(['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r10', 'r11', 'r12', 'r13', 'r14', 'r15', 'r16']);
-const logo = (r, cls = '') => r && LOGOS.has(r.id) ? `<img class="lgo ${cls}" src="logos/${r.id}.webp" alt="" width="128" height="128" loading="lazy" decoding="async" draggable="false">` : '';
+/* sans logo : un monogramme aux couleurs du type de resto */
+const logo = (r, cls = '') => !r ? '' : LOGOS.has(r.id) ? `<img class="lgo ${cls}" src="logos/${r.id}.webp" alt="" width="128" height="128" loading="lazy" decoding="async" draggable="false">` : cls === 'xs' ? '' : `<span class="lgo mono ${cls}" style="--a:${cat(r).a};--b:${cat(r).b};--ai:${ink(cat(r).a)}" aria-hidden="true">${esc(ini(r.nom))}</span>`;
 function sw(r, tag = 'button', cls = '') {
   const a = avg(r.id), s = sauce(a), c = cat(r);
   const at = tag === 'button' ? ` data-r="${esc(r.id)}" aria-label="${esc(r.nom)}, ${s ? fmt(a) + ' sur 5, ' + s.n : 'pas encore noté'}"` : ' aria-hidden="true"';
@@ -171,15 +172,15 @@ function sw(r, tag = 'button', cls = '') {
 const card = (r, named) => `<div class="pc"${named ? ` style="view-transition-name:g-${r.id.replace(/[^\w-]/g, '')}"` : ''}>${sw(r)}</div>`;
 function rev(l, withResto) {
   const r = resto(l.rid); if (!r) return '';
-  const name = who(l), liked = S.liked.includes(l.id), n = (l.likes || 0) + (liked ? 1 : 0), s = sauce(l.note);
+  const name = who(l), liked = S.liked.includes(l.id), n = (l.likes || 0) + (liked ? 1 : 0), s = sauce(l.note), nc = CLOUD ? cmtsOf(l.id).length : 0;
   return `<article class="rv">${sq(l.note)}<div>
-    <div class="rvh">${withResto ? `<button class="tl" data-r="${esc(r.id)}">${logo(r, 'xs')}${esc(r.nom)}</button><span class="mute">par</span>` : ''}${av(name)}<b>${esc(name)}</b><span class="mute small">· ${dfmt(l.date)}${l.mode ? ' · ' + esc(l.mode) : ''}</span></div>
+    <div class="rvh">${withResto ? `<button class="tl" data-r="${esc(r.id)}">${logo(r, 'xs')}${esc(r.nom)}</button><span class="mute">par</span>` : ''}<button class="tl who" data-u="${esc(name)}">${avOf(name)}<b>${esc(name)}</b></button><span class="mute small">· ${dfmt(l.date)}${l.mode ? ' · ' + esc(l.mode) : ''}</span></div>
     <div class="rvm"><span class="st">${stars(l.note)}</span>${s ? `<span class="small mute">${s.n}</span>` : ''}${l.like ? '<span class="hrt" title="Coup de cœur">♥</span>' : ''}</div>
     ${l.cmd ? `<div class="small mute">${esc(l.cmd)}${l.prix ? ' · ' + eur(l.prix) : ''}</div>` : ''}
     ${l.txt ? `<p>${esc(l.txt)}</p>` : ''}
     ${mediaGrid(l, s)}
     ${l.tags?.length ? `<div class="tg">${l.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
-    <div class="rva"><button class="lk" data-like="${esc(l.id)}" aria-pressed="${liked}" aria-label="J’aime cette critique">♥ ${n}</button>${l.user === 'moi' ? `<button class="lk shr" data-share="${esc(l.id)}" aria-label="Partager cet avis en image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Partager</button>` : CLOUD ? `<button class="lk rep" data-report="${esc(l.id)}" aria-label="Signaler cet avis" title="Signaler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4.5M5 4.5h11l-2 4 2 4H5"/></svg></button>` : ''}</div></div></article>`;
+    <div class="rva"><button class="lk" data-like="${esc(l.id)}" aria-pressed="${liked}" aria-label="J’aime cette critique">♥ ${n}</button>${CLOUD ? `<button class="lk cm" data-cmt="${esc(l.id)}" aria-label="${nc ? plural(nc, 'commentaire') : 'Commenter'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7 0 0 1-10.6 6.4L4 19.5l1.6-4.3A7 7 0 0 1 4.5 11.5 7.5 7 0 0 1 20 11.5z"/></svg>${nc || ''}</button>` : ''}${l.user === 'moi' ? `<button class="lk shr" data-share="${esc(l.id)}" aria-label="Partager cet avis en image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Partager</button>` : CLOUD ? `<button class="lk rep" data-report="${esc(l.id)}" aria-label="Signaler cet avis" title="Signaler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4.5M5 4.5h11l-2 4 2 4H5"/></svg></button>` : ''}</div></div></article>`;
 }
 function listCard(x) {
   const rs = x.items.map(resto).filter(Boolean), own = x.owner === 'moi' ? S.me.pseudo : x.owner, k = Math.min(5, rs.length);
@@ -211,7 +212,7 @@ function renderFan() {
   if (kp !== kpSig) { kpSig = kp; $('kp').innerHTML = kp; countUp($('kp')); K.forEach(([t, v]) => kpPrev[t] = v); }
 }
 function renderTicker() {
-  const h = S.logs.filter(l => l.note).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14).map(l => { const r = resto(l.rid); return r ? `<span class="ti">${sq(l.note)}<b>${esc(who(l))}</b><span>a noté</span><button class="tl" data-r="${esc(r.id)}" tabindex="-1">${esc(r.nom)}</button><span>${stars(l.note)}</span>${l.like ? '<span class="hrt">♥</span>' : ''}</span>` : ''; }).join('');
+  const h = S.logs.filter(l => l.note).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14).map(l => { const r = resto(l.rid); return r ? `<span class="ti">${sq(l.note)}<button class="tl who" data-u="${esc(who(l))}" tabindex="-1"><b>${esc(who(l))}</b></button><span>a noté</span><button class="tl" data-r="${esc(r.id)}" tabindex="-1">${esc(r.nom)}</button><span>${stars(l.note)}</span>${l.like ? '<span class="hrt">♥</span>' : ''}</span>` : ''; }).join('');
   if (h !== tickSig) { tickSig = h; $('tk').innerHTML = h + h.replace(/<span class="ti">/g, '<span class="ti" aria-hidden="true">'); }
   $('tk').closest('.tick').hidden = !h;
 }
@@ -219,7 +220,8 @@ function renderHome() {
   renderFan(); renderTicker();
   $('pop').innerHTML = [...S.restos].sort((a, b) => recent(b.id, 14) - recent(a.id, 14) || avg(b.id) - avg(a.id)).slice(0, 10).map(r => card(r)).join('');
   const seenT = new Set();
-  $('feed').innerHTML = S.logs.filter(l => l.txt).sort((a, b) => b.date.localeCompare(a.date)).filter(l => !seenT.has(l.txt) && seenT.add(l.txt)).slice(0, 6).map(l => rev(l, true)).join('') || '<p class="mute emp3">Pas encore de critique. <button class="tl" data-log>Écris la première</button></p>';
+  $('feed').innerHTML = feedLogs().sort((a, b) => b.date.localeCompare(a.date)).filter(l => !l.txt || (!seenT.has(l.txt) && seenT.add(l.txt))).slice(0, 6).map(l => rev(l, true)).join('') || feedEmpty();
+  renderLeaders();
   $('lt3').innerHTML = S.lists.filter(x => x.owner !== 'moi').sort((a, b) => b.likes - a.likes).slice(0, 4).map(listCard).join('') || '<p class="mute emp3">Pas encore de liste partagée. <button class="tl" data-newlist>Crée la première</button></p>';
   if (SM.last && !SM.spinning) drawSres();
 }
@@ -295,6 +297,7 @@ function renderProfil() {
   if (document.activeElement !== $('pseudo')) $('pseudo').value = S.me.pseudo;
   const L = mine(), m = mean(L.map(l => l.note).filter(Boolean)), s = sauce(m);
   $('pav').innerHTML = av(S.me.pseudo, 'xl', s ? s.c : '');
+  $('pfo').innerHTML = socialLine();
   $('pring').textContent = s ? `Ta couleur : ${s.s.toLowerCase()}, ta moyenne est à ${fmt(m)}` : 'Note ton premier repas pour avoir ta couleur';
   const types = {};
   L.forEach(l => { const r = resto(l.rid); if (r) types[r.type] = (types[r.type] || 0) + 1; });
@@ -362,7 +365,7 @@ function nextBadge() {
 /* passe un élément au premier plan, au dessus des fenêtres ouvertes */
 function layer(el) { if (!el.showPopover) return; try { if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); } catch (e) {} }
 
-function renderAll() { if (typeof renderAdmin === 'function') renderAdmin(); checkBadges(); renderHome(); renderFoot(); renderExplorer(); renderJournal(); renderListes(); renderProfil(); if ($('dR').open) drawResto(); if ($('dL').open) drawList(); if ($('dD').open && !duelBusy) drawDuel(); if (MAP && EM === 'map') { drawPlaces(); if (selId) pickPlace(selId); } if (CLOUD) paintAcct(); }
+function renderAll() { if (typeof renderAdmin === 'function') renderAdmin(); checkBadges(); renderHome(); renderFoot(); renderExplorer(); renderJournal(); renderListes(); renderProfil(); if ($('dR').open) drawResto(); if ($('dL').open) drawList(); if ($('dD').open && !duelBusy) drawDuel(); if (MAP && EM === 'map') { drawPlaces(); if (selId) pickPlace(selId); } if (CLOUD) paintAcct(); paintBell(); if ($('dU').open) drawUser(); if ($('dC').open) drawCmts(); if (PEND) tryDeep(); }
 
 /* ---------- fiche resto ---------- */
 let curR = null, rsort = 'date', frT;
@@ -386,7 +389,7 @@ function drawResto() {
       <div class="small mute">${L.length} avis · ${L.filter(l => l.like).length} coups de cœur</div>
       ${r.st === 'attente' ? '<div class="wait small">En attente de validation : visible par toi seul pour l’instant</div>' : ''}
       ${me.length ? `<div class="you small">Tu y es allé ${me.length} fois${mm ? ` · ta moyenne ${chip(mm)}` : ''}</div>` : ''}
-      <div class="act"><button class="cta" data-log="${esc(r.id)}">Noter</button><button class="ghost" data-envie="${esc(r.id)}" aria-pressed="${env}">${env ? '✓ À graille' : '+ À graille'}</button></div>
+      <div class="act"><button class="cta" data-log="${esc(r.id)}">Noter</button><button class="ghost" data-envie="${esc(r.id)}" aria-pressed="${env}">${env ? '✓ À graille' : '+ À graille'}</button><button class="ghost" data-link="r/${esc(encodeURIComponent(r.id))}" data-lt="${esc(r.nom)} sur Graille">Partager</button></div>
       ${orderLinks(r)}
       ${Number.isFinite(r.lat) ? `<button class="tl onm" data-onmap="${esc(r.id)}">Voir sur la carte</button>` : ''}
       <div class="act">${my.length ? `<select id="alSel" aria-label="Choisir une liste">${my.map(x => `<option value="${esc(x.id)}">${esc(x.nom)}</option>`).join('')}</select><button class="ghost" data-addlist="${esc(r.id)}">Ajouter à la liste</button>` : `<button class="tl" data-newlist="${esc(r.id)}">Créer une liste avec ce resto</button>`}</div>
@@ -407,7 +410,7 @@ function drawList() {
   const x = S.lists.find(l => l.id === curL); if (!x) { $('dL').close(); return; }
   const own = x.owner === 'moi', name = own ? S.me.pseudo : x.owner, rs = x.items.map(resto).filter(Boolean);
   $('lT').textContent = x.nom;
-  $('lB').innerHTML = `<div class="rvh">${av(name)}<b>${esc(name)}</b><span class="mute">· ${rs.length} resto${rs.length > 1 ? 's' : ''}${x.likes ? ` · ♥ ${x.likes}` : ''}</span></div>
+  $('lB').innerHTML = `<div class="rvh"><button class="tl who" data-u="${esc(name)}">${avOf(name)}<b>${esc(name)}</b></button><span class="mute">· ${rs.length} resto${rs.length > 1 ? 's' : ''}${x.likes ? ` · ♥ ${x.likes}` : ''}</span><button class="x lshr" data-link="l/${esc(encodeURIComponent(x.id))}" data-lt="${esc(x.nom)} sur Graille">Partager</button></div>
     ${x.desc ? `<p>${esc(x.desc)}</p>` : ''}
     <div class="grid" style="margin-top:20px">${rs.map((r, i) => `<div class="pc"><span class="rk">${i + 1}</span>${sw(r)}${own ? `<button class="x" data-rm="${esc(r.id)}" style="margin-top:8px">Retirer</button>` : ''}</div>`).join('')}</div>
     ${rs.length ? '' : '<p class="mute">Liste vide. Ajoute des restos depuis leur fiche.</p>'}
@@ -782,10 +785,12 @@ $('toastU').addEventListener('click', () => { if (undoFn) undoFn(); hideToast();
 /* ---------- navigation ---------- */
 const VIEWS = ['accueil', 'explorer', 'journal', 'listes', 'profil', 'admin'];
 function route() {
+  deepLink();
   let v = location.hash.slice(1); if (!VIEWS.includes(v)) v = 'accueil';
   /* l'espace admin ne s'ouvre qu'aux comptes admin (la base, elle, refuse le reste) */
   if (v === 'admin' && !(CLOUD && ADMIN)) v = 'accueil';
   if (v === 'admin' && typeof renderAdmin === 'function') renderAdmin(true);
+  LASTV = v;
   document.querySelectorAll('.view').forEach(e => e.hidden = e.id !== 'v-' + v);
   document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
   scrollTo(0, 0); movePill();

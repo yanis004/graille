@@ -43,6 +43,7 @@
     </nav>
     <button class="ib kb" type="button" data-pal aria-label="Recherche rapide" title="Recherche rapide"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><kbd id="kbk">Ctrl K</kbd></button>
     <button class="ib" type="button" id="thm" aria-label="Passer en mode harissa"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="drop" d="M12 2.8c3.6 4.7 6.2 8.1 6.2 11.2a6.2 6.2 0 0 1-12.4 0c0-3.1 2.6-6.5 6.2-11.2z"/></svg></button>
+    <button class="ib bell" type="button" id="bell" data-notif aria-label="Notifications" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span class="bn" id="belln" hidden></span></button>
     <button class="ib acc" type="button" id="accb" data-acct aria-label="Se connecter" hidden></button>
     <button class="cta" data-log>Noter<span class="xs"> un repas</span></button>
   </div>
@@ -126,8 +127,15 @@
 
 <section class="sec">
   <div class="wrap">
-    <div class="sh"><div><h2>Dernières critiques</h2><p id="fsub">Avis d’exemple. Les tiens s’ajoutent en haut.</p></div><button class="ghost" data-log>Écrire une critique</button></div>
+    <div class="sh"><div><h2>Dernières critiques</h2><p id="fsub">Avis d’exemple. Les tiens s’ajoutent en haut.</p></div><div class="shx"><div class="ffm" id="ffm" role="group" aria-label="Quelles critiques" hidden><button class="chip" type="button" data-ff="all" aria-pressed="true">Tout le monde</button><button class="chip" type="button" data-ff="fol" aria-pressed="false">Mes abonnements</button></div><button class="ghost" data-log>Écrire une critique</button></div></div>
     <div class="feed" id="feed"></div>
+  </div>
+</section>
+
+<section class="sec ldsec">
+  <div class="wrap">
+    <div class="sh"><div><h2>Les grailleurs du mois</h2><p id="ldbs">Ceux qui ont le plus graillé ces 30 derniers jours.</p></div></div>
+    <ol class="ldb" id="ldb"></ol>
   </div>
 </section>
 
@@ -193,7 +201,7 @@
 <div class="view" id="v-profil" hidden>
   <section class="sec"><div class="wrap">
     <div class="acct" id="pacct" hidden></div>
-    <div class="ph"><span id="pav"></span><label>Ton pseudo<input id="pseudo" maxlength="24" autocomplete="off"></label><span class="mute small" id="pring"></span></div>
+    <div class="ph"><span id="pav"></span><label>Ton pseudo<input id="pseudo" maxlength="24" autocomplete="off"></label><span class="mute small" id="pring"></span><span class="pfo" id="pfo"></span></div>
     <div class="stats" id="pst"></div>
     <div class="two">
       <div><h4>Ton top 4</h4><div class="t4" id="top4"></div></div>
@@ -339,7 +347,7 @@
   <h4>Ce que Graille garde</h4>
   <ul>
     <li><b>Ton compte</b> : ton e-mail et ton mot de passe (chiffré, jamais lisible, même par l’admin), et ton pseudo.</li>
-    <li><b>Ce que tu publies</b> : tes avis, photos, GIF, vidéos, listes, j’aime, top 4 et badges. Ils sont publics, sous ton pseudo.</li>
+    <li><b>Ce que tu publies</b> : tes avis, photos, GIF, vidéos, commentaires, listes, j’aime, abonnements, top 4 et badges. Ils sont publics, sous ton pseudo.</li>
     <li><b>Tes envies</b> (« À graille ») : visibles par toi seul.</li>
     <li><b>Tes signalements</b> : vus seulement par l’admin, jamais par l’auteur de l’avis.</li>
   </ul>
@@ -390,6 +398,17 @@
   </form>
 </div></dialog>
 
+<dialog id="dU" class="up" aria-labelledby="uT"><div class="dh"><h3 id="uT">Profil</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db" id="uB"></div></dialog>
+
+<dialog id="dC" class="cmd" aria-labelledby="cT"><div class="dh"><h3 id="cT">Commentaires</h3><span class="dhx"><button class="x" type="button" id="cmlink" data-link="" data-lt="Un avis sur Graille">Partager</button><button class="close" data-close aria-label="Fermer">×</button></span></div><div class="db">
+  <div id="cB"></div>
+  <div class="cml" id="cL" aria-live="polite"></div>
+</div>
+  <form class="cmf" id="fCm" novalidate><textarea id="cmt" rows="1" maxlength="500" placeholder="Ajoute un commentaire…" aria-label="Ton commentaire"></textarea><button class="cta" id="cmgo" type="submit" disabled>Envoyer</button></form>
+</dialog>
+
+<dialog id="dNo" class="sm ntf" aria-labelledby="noT"><div class="dh"><h3 id="noT">Notifications</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db" id="nB"></div></dialog>
+
 <dialog id="dL" aria-labelledby="lT"><div class="dh"><h3 id="lT">Liste</h3><button class="close" data-close aria-label="Fermer">×</button></div><div class="db" id="lB"></div></dialog>
 
 <div class="splash" id="splash" hidden aria-hidden="true">
@@ -437,6 +456,7 @@
 
 <script src="js/vendor/supabase.js" defer></script>
 <script src="js/cloud.js" defer></script>
+<script src="js/social.js" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/admin.js" defer></script>
 <script src="js/glass.js" defer></script>

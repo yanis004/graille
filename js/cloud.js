@@ -63,7 +63,7 @@ async function doPull() {
   await CQ.catch(() => {});
   const mid = ME?.id || null;
   try {
-    const [R, V, Ls, P, K, E, AD] = await Promise.all([
+    const [R, V, Ls, P, K, E, AD, PP, FW, CM, NK, NL] = await Promise.all([
       /* « * » : la page marche aussi avant que la colonne statut existe */
       cAll(() => sb.from('restos').select('*').order('id')),
       cAll(() => sb.from('reviews_feed').select('id,resto_id,user_id,note,coeur,crit,tags,mode,cmd,prix,txt,date,media,pseudo,likes').order('id')),
@@ -71,7 +71,14 @@ async function doPull() {
       mid ? sb.from('profiles').select('pseudo,top,badges').eq('id', mid).maybeSingle().then(x => { if (x.error) throw x.error; return x.data; }) : null,
       mid ? cAll(() => sb.from('review_likes').select('review_id').eq('user_id', mid).order('review_id')) : [],
       mid ? cAll(() => sb.from('envies').select('resto_id,created_at').eq('user_id', mid).order('created_at', { ascending: false })) : [],
-      mid ? sb.from('admins').select('user_id').eq('user_id', mid).maybeSingle().then(x => !x.error && !!x.data, () => false) : false
+      mid ? sb.from('admins').select('user_id').eq('user_id', mid).maybeSingle().then(x => !x.error && !!x.data, () => false) : false,
+      /* le côté social : profils publics, abonnements, commentaires (vides tant que la base n'est pas à jour) */
+      cAll(() => sb.from('profiles').select('id,pseudo,top,badges,created_at').order('id')).catch(() => []),
+      cAll(() => sb.from('follows').select('follower,followee,created_at').order('created_at')).catch(() => []),
+      cAll(() => sb.from('comments').select('id,review_id,user_id,txt,created_at').order('created_at')).catch(() => []),
+      /* pour les notifications : qui a aimé mes avis et mes listes */
+      mid ? cAll(() => sb.from('review_likes').select('review_id,user_id,created_at,reviews!inner(user_id)').eq('reviews.user_id', mid).order('created_at')).catch(() => []) : [],
+      mid ? cAll(() => sb.from('list_likes').select('list_id,user_id,created_at,lists!inner(owner)').eq('lists.owner', mid).order('created_at')).catch(() => []) : []
     ]);
     const [Pr, Rp] = AD ? await Promise.all([
       cAll(() => sb.from('profiles').select('id,pseudo,created_at').order('id')).catch(() => []),
@@ -82,19 +89,24 @@ async function doPull() {
     const all = R.map(r => ({ id: r.id, nom: r.nom, type: CATS[r.type] ? r.type : 'Burger', prix: r.prix, ville: r.ville, by: r.created_by, ...(r.lat != null && r.lon != null ? { lat: +r.lat, lon: +r.lon } : {}), ...(r.osm ? { osm: r.osm } : {}), st: ['attente', 'masque'].includes(r.statut) ? r.statut : 'ok', at: r.created_at || '' }));
     /* le site montre les restos validés, et ceux que tu as proposés tant qu'ils attendent */
     const restos = all.filter(r => r.st === 'ok' || (r.st === 'attente' && r.by === mid)).map(({ at, ...r }) => { if (r.st === 'ok') delete r.st; return r; });
-    const ids = new Set(restos.map(r => r.id));
+    const ids = new Set(restos.map(r => r.id)), vids = new Set(V.filter(v => ids.has(v.resto_id)).map(v => v.id));
     ADMIN = !!AD;
     ADM = ADMIN ? { restos: all, reviews: V, lists: Ls, members: Pr, reports: Rp, who: new Map(Pr.map(p => [p.id, p.pseudo])) } : null;
     S = {
       v: 2, uid: mid, restos,
-      logs: V.filter(v => ids.has(v.resto_id)).map(v => ({ id: v.id, rid: v.resto_id, user: v.user_id === mid ? 'moi' : other(v.pseudo), note: Math.min(5, Math.max(0, r2(+v.note || 0))), like: !!v.coeur, crit: okCrit(v.crit), tags: (v.tags || []).filter(t => TAGS.includes(t)), mode: MODES.includes(v.mode) ? v.mode : '', cmd: String(v.cmd || ''), prix: Math.max(0, +v.prix || 0), txt: String(v.txt || ''), date: okDate(v.date), media: cleanMedia(v.media), likes: Math.max(0, (v.likes || 0) - (liked.has(v.id) ? 1 : 0)) })),
-      lists: Ls.map(x => ({ id: x.id, owner: x.owner === mid ? 'moi' : other(x.pseudo), nom: String(x.nom), desc: String(x.descr || ''), items: (x.items || []).filter(i => ids.has(i)), likes: x.likes || 0 })),
+      logs: V.filter(v => ids.has(v.resto_id)).map(v => ({ id: v.id, rid: v.resto_id, u: v.user_id, user: v.user_id === mid ? 'moi' : other(v.pseudo), note: Math.min(5, Math.max(0, r2(+v.note || 0))), like: !!v.coeur, crit: okCrit(v.crit), tags: (v.tags || []).filter(t => TAGS.includes(t)), mode: MODES.includes(v.mode) ? v.mode : '', cmd: String(v.cmd || ''), prix: Math.max(0, +v.prix || 0), txt: String(v.txt || ''), date: okDate(v.date), media: cleanMedia(v.media), likes: Math.max(0, (v.likes || 0) - (liked.has(v.id) ? 1 : 0)) })),
+      lists: Ls.map(x => ({ id: x.id, o: x.owner, owner: x.owner === mid ? 'moi' : other(x.pseudo), nom: String(x.nom), desc: String(x.descr || ''), items: (x.items || []).filter(i => ids.has(i)), likes: x.likes || 0 })),
       envies: E.map(e => e.resto_id).filter(i => ids.has(i)),
       liked: [...liked],
       /* les badges gagnés ici et pas encore envoyés ne doivent pas se rallumer */
       me: P ? { pseudo: P.pseudo, top: [0, 1, 2, 3].map(i => ids.has(P.top?.[i]) ? P.top[i] : null), badges: [...new Set([...(P.badges || []), ...(same ? S.me.badges || [] : [])])] }
         : same ? S.me : { pseudo: 'toi', top: [null, null, null, null], badges: [] },
-      duel: S.duel
+      duel: S.duel,
+      people: PP.map(p => ({ id: p.id, p: String(p.pseudo), top: (p.top || []).filter(i => ids.has(i)).slice(0, 4), badges: (p.badges || []).map(String), since: p.created_at || '' })),
+      follows: FW.map(f => ({ a: f.follower, b: f.followee, at: f.created_at || '' })),
+      comments: CM.filter(c => vids.has(c.review_id)).map(c => ({ id: c.id, rv: c.review_id, u: c.user_id, txt: String(c.txt || '').slice(0, 500), at: c.created_at || '' })),
+      nlk: NK.filter(k => k.user_id !== mid).map(k => ({ rv: k.review_id, u: k.user_id, at: k.created_at || '' })),
+      nll: NL.filter(k => k.user_id !== mid).map(k => ({ l: k.list_id, u: k.user_id, at: k.created_at || '' }))
     };
     save(); lastPull = Date.now(); offTold = false;
     if (location.hash === '#admin') route();
@@ -129,6 +141,9 @@ const cLike = (id, on) => cw(() => on ? sb.from('review_likes').upsert({ review_
 const cEnvie = (rid, on) => cw(() => on ? sb.from('envies').upsert({ resto_id: rid }, { onConflict: 'user_id,resto_id', ignoreDuplicates: true }) : sb.from('envies').delete().eq('resto_id', rid).eq('user_id', ME.id), 'Envie');
 const cSaveList = x => cw(() => sb.from('lists').upsert({ id: x.id, nom: String(x.nom).slice(0, 80), descr: String(x.desc || '').slice(0, 1000), items: x.items.slice(0, 100) }), 'Liste');
 const cDelList = id => cw(() => sb.from('lists').delete().eq('id', id), 'Suppression');
+const cFollow = (id, on) => cw(() => on ? sb.from('follows').upsert({ followee: id }, { onConflict: 'follower,followee', ignoreDuplicates: true }) : sb.from('follows').delete().eq('follower', ME.id).eq('followee', id), 'Abonnement');
+const cComment = c => cw(() => sb.from('comments').insert({ id: c.id, review_id: c.rv, txt: c.txt }), 'Commentaire');
+const cDelComment = id => cw(async () => { const x = await sb.from('comments').delete().eq('id', id).select('id'); return x.error ? x : x.data?.length ? x : { error: { code: '42501' } }; }, 'Suppression');
 const rowResto = r => ({ id: r.id, nom: String(r.nom).slice(0, 60), type: CATS[r.type] ? r.type : 'Burger', prix: ['€', '€€', '€€€'].includes(r.prix) ? r.prix : '€', ville: String(r.ville || 'Indépendant').slice(0, 40), lat: Number.isFinite(r.lat) ? r.lat : null, lon: Number.isFinite(r.lon) ? r.lon : null, osm: r.osm || null });
 /* un resto proposé par un membre attend la validation d'un admin */
 const cResto = r => {
@@ -358,6 +373,8 @@ async function cStart() {
   });
   await cPull();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastPull > 60000) cPull(); });
+  /* connecté et sur la page : on relit la base toutes les 3 minutes, pour la cloche */
+  setInterval(() => { if (ME && document.visibilityState === 'visible' && Date.now() - lastPull > 170000) cPull(); }, 60000);
 }
 
 /* ---------- mot de passe oublié ---------- */

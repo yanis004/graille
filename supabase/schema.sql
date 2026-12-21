@@ -372,7 +372,8 @@ create policy "l'admin classe les signalements" on public.reports for delete to 
 
 -- ---------------------------------------------------------------------
 --  Supprimer son compte depuis le site : tout part avec lui
---  (avis, listes, j'aime, envies, signalements ; ses restos restent, sans auteur).
+--  (avis, listes, j'aime, envies, signalements, abonnements, commentaires ;
+--  ses restos restent, sans auteur).
 --  Les photos sont effacées par le site juste avant.
 -- ---------------------------------------------------------------------
 create or replace function public.delete_my_account()
@@ -385,6 +386,57 @@ begin
 end $$;
 revoke execute on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- ---------------------------------------------------------------------
+--  Abonnements : on suit les grailleurs dont on aime les avis (public, comme les j'aime)
+-- ---------------------------------------------------------------------
+create table if not exists public.follows (
+  follower    uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  followee    uuid not null references public.profiles (id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  primary key (follower, followee),
+  check (follower <> followee)
+);
+create index if not exists follows_followee_idx on public.follows (followee);
+alter table public.follows enable row level security;
+drop policy if exists "abonnements lisibles" on public.follows;
+create policy "abonnements lisibles" on public.follows for select to anon, authenticated using (true);
+drop policy if exists "je m'abonne" on public.follows;
+create policy "je m'abonne" on public.follows for insert to authenticated
+  with check (follower = (select auth.uid()));
+drop policy if exists "je me désabonne" on public.follows;
+create policy "je me désabonne" on public.follows for delete to authenticated
+  using (follower = (select auth.uid()));
+
+
+-- ---------------------------------------------------------------------
+--  Commentaires sous les avis
+--  (l'auteur du commentaire, l'auteur de l'avis et l'admin peuvent l'effacer)
+-- ---------------------------------------------------------------------
+create table if not exists public.comments (
+  id          text primary key default ('c' || replace(gen_random_uuid()::text, '-', ''))
+                check (id ~ '^[A-Za-z0-9_-]{1,40}$'),
+  review_id   text not null references public.reviews (id) on delete cascade,
+  user_id     uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  txt         text not null check (char_length(btrim(txt)) between 1 and 500),
+  created_at  timestamptz not null default now()
+);
+create index if not exists comments_review_idx on public.comments (review_id);
+create index if not exists comments_user_idx on public.comments (user_id);
+alter table public.comments enable row level security;
+drop policy if exists "commentaires lisibles" on public.comments;
+create policy "commentaires lisibles" on public.comments for select to anon, authenticated using (true);
+-- on ne commente qu'un avis qu'on voit (pas ceux d'un resto en attente ou masqué)
+drop policy if exists "je commente" on public.comments;
+create policy "je commente" on public.comments for insert to authenticated
+  with check (user_id = (select auth.uid())
+              and exists (select 1 from public.reviews v join public.restos s on s.id = v.resto_id where v.id = review_id));
+drop policy if exists "j'efface un commentaire" on public.comments;
+create policy "j'efface un commentaire" on public.comments for delete to authenticated
+  using (user_id = (select auth.uid())
+         or exists (select 1 from public.reviews v where v.id = review_id and v.user_id = (select auth.uid()))
+         or (select public.is_admin()));
+
 
 -- ---------------------------------------------------------------------
 --  Devenir admin : crée d'abord ton compte sur le site, puis remplace
